@@ -1,0 +1,19 @@
+# Agent / assistant tooling files — never to be committed or pushed
+.opencode/
+.opencode*
+AGENTS.md
+CLAUDE.md
+.claude/
+.aider*
+.windsurf/
+.cursor/
+.codeium/
+
+# OS noise
+.DS_Store
+Thumbs.db
+
+# Editors
+*.swp
+.idea/
+.vscode/
