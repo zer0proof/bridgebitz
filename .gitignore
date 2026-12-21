@@ -14,3 +14,7 @@ Thumbs.db
 *.swp
 .idea/
 .vscode/
+
+docs/agents/
+GLOSSARY.md
+docs/adr/
