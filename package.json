@@ -1,0 +1,24 @@
+{
+  "name": "bridgebitz",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/engine",
+    "packages/web"
+  ],
+  "engines": {
+    "node": ">=26.0.0 <27"
+  },
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspace @bridgebitz/web"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
