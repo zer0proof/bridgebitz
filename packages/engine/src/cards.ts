@@ -14,19 +14,7 @@ export type Suit = "♣" | "♦" | "♥" | "♠";
 export type Strain = Suit | "NT";
 
 export type Rank =
-  | "2"
-  | "3"
-  | "4"
-  | "5"
-  | "6"
-  | "7"
-  | "8"
-  | "9"
-  | "10"
-  | "J"
-  | "Q"
-  | "K"
-  | "A";
+  "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "10" | "J" | "Q" | "K" | "A";
 
 export interface Card {
   readonly suit: Suit;
@@ -93,6 +81,8 @@ export function cardKey(card: Card): string {
 export function sortHand(hand: readonly Card[]): Card[] {
   return [...hand].sort((a, b) => {
     const bySuit = SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit);
-    return bySuit !== 0 ? bySuit : RANKS.indexOf(b.rank) - RANKS.indexOf(a.rank);
+    return bySuit !== 0
+      ? bySuit
+      : RANKS.indexOf(b.rank) - RANKS.indexOf(a.rank);
   });
 }

@@ -23,12 +23,12 @@
  */
 
 import {
-  STRAINS,
-  type Seat,
-  type Side,
-  type Strain,
   nextSeat,
   partnerOf,
+  type Seat,
+  type Side,
+  STRAINS,
+  type Strain,
   sideOf,
 } from "./cards";
 
@@ -62,6 +62,13 @@ export interface CallAction {
 
 /** The log records every action; play actions join at v1 step ④. */
 export type Action = CallAction;
+
+/** One deal's auction as public state: dealer, vulnerability, calls. */
+export interface AuctionRecord {
+  readonly dealer: Seat;
+  readonly vulnerability: { readonly NS: boolean; readonly EW: boolean };
+  readonly calls: readonly CallAction[];
+}
 
 /** What `step` accepts and what `view(seat).legal` projects. */
 export interface LegalAction {
@@ -107,7 +114,6 @@ export interface AuctionState {
 /** Per-side budget of non-pass calls before the four-beat bound binds. */
 const NON_PASS_BUDGET = 4;
 
-const BLACKWOOD_ASK: Call = bid(4, "NT");
 const BLACKWOOD_RESPONSES: readonly Call[] = [
   bid(5, "♣"),
   bid(5, "♦"),
@@ -139,7 +145,10 @@ function isHigherThanLastBid(
   strain: Strain,
   lastBid: AuctionState["lastBid"],
 ): boolean {
-  return lastBid === null || bidOrder(level, strain) > bidOrder(lastBid.level, lastBid.strain);
+  return (
+    lastBid === null ||
+    bidOrder(level, strain) > bidOrder(lastBid.level, lastBid.strain)
+  );
 }
 
 /** Every legal bid above the last bid (the full ladder tail). */
@@ -210,8 +219,7 @@ function legalCallsInTail(state: AuctionState, actor: Seat): Call[] {
     return [
       PASS,
       ...legalBids(state).filter(
-        (call) =>
-          call.type === "bid" && (call.level === 5 || call.level === 6),
+        (call) => call.type === "bid" && (call.level === 5 || call.level === 6),
       ),
     ];
   }
@@ -300,8 +308,7 @@ export function applyCall(
 
   const complete =
     lastBid !== null && calls.length >= 4 && lastThreeArePasses(calls);
-  const passedOut =
-    !complete && calls.length === 4 && lastBid === null;
+  const passedOut = !complete && calls.length === 4 && lastBid === null;
   const phase: AuctionPhase = complete
     ? "complete"
     : passedOut
@@ -318,6 +325,8 @@ export function applyCall(
     sideNonPass,
     tail: phase === "auction" ? tail : null,
     phase,
-    contract: complete ? deriveContract({ ...state, calls, lastBid, doubling }) : null,
+    contract: complete
+      ? deriveContract({ ...state, calls, lastBid, doubling })
+      : null,
   };
 }

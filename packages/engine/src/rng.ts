@@ -41,12 +41,7 @@ function cyrb128(str: string): [number, number, number, number] {
   ];
 }
 
-function sfc128(
-  a: number,
-  b: number,
-  c: number,
-  d: number,
-): () => number {
+function sfc128(a: number, b: number, c: number, d: number): () => number {
   return () => {
     a |= 0;
     b |= 0;

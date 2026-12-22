@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
-import type { Seat } from "./cards";
 import {
   type AuctionState,
-  type Call,
-  DOUBLE,
-  PASS,
-  REDOUBLE,
   applyCall,
   bid,
+  type Call,
   createAuction,
+  DOUBLE,
   legalCalls,
+  PASS,
+  REDOUBLE,
 } from "./auction";
+import type { Seat } from "./cards";
 
 const p = PASS;
 
@@ -31,7 +31,11 @@ function callKey(call: Call): string {
   return JSON.stringify(call);
 }
 
-function expectLegalSet(dealer: Seat, calls: readonly Call[], expected: readonly Call[]): void {
+function expectLegalSet(
+  dealer: Seat,
+  calls: readonly Call[],
+  expected: readonly Call[],
+): void {
   const actual = legalAfter(dealer, calls);
   expect(new Set(actual.map(callKey))).toEqual(new Set(expected.map(callKey)));
 }
@@ -68,10 +72,14 @@ describe("auction legality", () => {
     expect(legalAfter("N", [...afterDouble, p, p])).toContainEqual(REDOUBLE);
     // N/S (the doubling side) may not redouble
     expect(legalAfter("N", [...afterDouble, p])).not.toContainEqual(REDOUBLE);
-    expect(legalAfter("N", [...afterDouble, p, p, p])).not.toContainEqual(REDOUBLE);
+    expect(legalAfter("N", [...afterDouble, p, p, p])).not.toContainEqual(
+      REDOUBLE,
+    );
     // no double over a double, no double over a redouble
     expect(legalAfter("N", afterDouble)).not.toContainEqual(DOUBLE);
-    expect(legalAfter("N", [...afterDouble, REDOUBLE])).not.toContainEqual(DOUBLE);
+    expect(legalAfter("N", [...afterDouble, REDOUBLE])).not.toContainEqual(
+      DOUBLE,
+    );
   });
 });
 
@@ -120,36 +128,51 @@ describe("auction endings", () => {
 describe("declarer derivation", () => {
   it("is the first seat of the winning side to bid the strain", () => {
     // North opens ♠, South raises, North signs off: North declares.
-    const state = drive(
-      "N",
-      [bid(1, "♠"), p, bid(2, "♠"), p, bid(4, "♠"), p, p, p],
-    );
+    const state = drive("N", [
+      bid(1, "♠"),
+      p,
+      bid(2, "♠"),
+      p,
+      bid(4, "♠"),
+      p,
+      p,
+      p,
+    ]);
     expect(state.phase).toBe("complete");
     expect(state.contract?.declarer).toBe("N");
   });
 
   it("makes South the declarer when South bid the strain first (AI as dummy)", () => {
-    const state = drive(
-      "S",
-      [bid(1, "♥"), p, bid(2, "♥"), p, bid(4, "♥"), p, p, p],
-    );
+    const state = drive("S", [
+      bid(1, "♥"),
+      p,
+      bid(2, "♥"),
+      p,
+      bid(4, "♥"),
+      p,
+      p,
+      p,
+    ]);
     expect(state.contract?.declarer).toBe("S");
   });
 
   it("keeps the first bidder as declarer even when the partner bids the strain later", () => {
     // Human-as-dummy: South's raise does not make South declarer.
-    const state = drive(
-      "N",
-      [bid(1, "♥"), p, bid(3, "♥"), p, bid(4, "♥"), p, p, p],
-    );
+    const state = drive("N", [
+      bid(1, "♥"),
+      p,
+      bid(3, "♥"),
+      p,
+      bid(4, "♥"),
+      p,
+      p,
+      p,
+    ]);
     expect(state.contract?.declarer).toBe("N");
   });
 
   it("is unaffected by doubles and redoubles", () => {
-    const state = drive(
-      "E",
-      [bid(2, "♦"), DOUBLE, REDOUBLE, p, p, p],
-    );
+    const state = drive("E", [bid(2, "♦"), DOUBLE, REDOUBLE, p, p, p]);
     expect(state.contract).toEqual({
       level: 2,
       strain: "♦",
@@ -206,16 +229,21 @@ describe("four-beat bound (spec §5.9)", () => {
 
 describe("Blackwood tail (spec §5.8)", () => {
   it("forces the asker's partner to answer, opponents to pass", () => {
-    const afterAsk: readonly Call[] = [bid(1, "♠"), p, bid(2, "♠"), p, bid(4, "NT")];
+    const afterAsk: readonly Call[] = [
+      bid(1, "♠"),
+      p,
+      bid(2, "♠"),
+      p,
+      bid(4, "NT"),
+    ];
     // East (opponent) may only pass
     expectLegalSet("N", afterAsk, [PASS]);
     // South (partner) must answer 5♣/5♦/5♥/5♠ — no pass, no double
-    expectLegalSet("N", [...afterAsk, p], [
-      bid(5, "♣"),
-      bid(5, "♦"),
-      bid(5, "♥"),
-      bid(5, "♠"),
-    ]);
+    expectLegalSet(
+      "N",
+      [...afterAsk, p],
+      [bid(5, "♣"), bid(5, "♦"), bid(5, "♥"), bid(5, "♠")],
+    );
   });
 
   it("lets the asker pass or place at the 5/6 level, then closes to passes", () => {
@@ -241,10 +269,7 @@ describe("Blackwood tail (spec §5.8)", () => {
     expectLegalSet("N", [...afterResponse, bid(6, "♠")], [PASS]);
     expectLegalSet("N", [...afterResponse, bid(6, "♠"), p], [PASS]);
 
-    const state = drive(
-      "N",
-      [...afterResponse, bid(6, "♠"), p, p, p],
-    );
+    const state = drive("N", [...afterResponse, bid(6, "♠"), p, p, p]);
     expect(state.phase).toBe("complete");
     expect(state.contract).toEqual({
       level: 6,
@@ -294,7 +319,13 @@ describe("Blackwood tail (spec §5.8)", () => {
   });
 
   it("bars doubles and redoubles while the tail is open", () => {
-    const afterAsk: readonly Call[] = [bid(1, "♠"), p, bid(2, "♠"), p, bid(4, "NT")];
+    const afterAsk: readonly Call[] = [
+      bid(1, "♠"),
+      p,
+      bid(2, "♠"),
+      p,
+      bid(4, "NT"),
+    ];
     expect(legalAfter("N", afterAsk)).not.toContainEqual(DOUBLE);
     const afterResponse = [...afterAsk, p, bid(5, "♥"), p];
     expect(legalAfter("N", afterResponse)).not.toContainEqual(DOUBLE);

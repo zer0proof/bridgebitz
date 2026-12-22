@@ -4,8 +4,7 @@ import { createRng } from "./rng";
 
 describe("createRng", () => {
   it("is deterministic for the same seed and stream", () => {
-    const draws = (rng: () => number) =>
-      Array.from({ length: 8 }, () => rng());
+    const draws = (rng: () => number) => Array.from({ length: 8 }, () => rng());
     expect(draws(createRng("seed", "deal:1"))).toEqual(
       draws(createRng("seed", "deal:1")),
     );

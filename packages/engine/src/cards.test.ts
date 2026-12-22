@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-  DECK_SIZE,
-  RANKS,
-  SUITS,
   cardKey,
+  DECK_SIZE,
   makeDeck,
   nextSeat,
   partnerOf,
+  RANKS,
+  SUITS,
   seatAt,
   sideOf,
   sortHand,
