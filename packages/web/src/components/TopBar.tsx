@@ -3,8 +3,8 @@
  * vulnerability dots + games won, the current contract and declarer
  * once the auction ends, and icons to reopen the auction record and
  * open the score modal. Nothing else; details live in the modals.
- * The icons ship disabled here and come alive with the auction UI
- * (step ⑦) and the scoring UI (step ⑧).
+ * The auction icon reopens the record during play (step ⑦); the score
+ * icon stays disabled until the scoring UI (step ⑧).
  */
 
 import type { Contract, Side, Strain } from "@bridgebitz/engine";
@@ -61,6 +61,11 @@ function isRedStrain(strain: Strain): boolean {
 
 export function TopBar() {
   const contract = useTable((s) => s.contract);
+  const phase = useTable((s) => s.phase);
+  const auction = useTable((s) => s.auction);
+  const auctionOpen = useTable((s) => s.auctionOpen);
+  const toggleAuction = useTable((s) => s.toggleAuction);
+  const canReview = phase === "play" && auction !== null;
   return (
     <header className="topbar">
       <div className="sides">
@@ -76,8 +81,13 @@ export function TopBar() {
         <button
           type="button"
           className="bar-icon"
-          disabled
+          disabled={!canReview}
           aria-label="Auction record"
+          aria-expanded={canReview ? auctionOpen : undefined}
+          aria-controls={
+            canReview && auctionOpen ? "auction-record" : undefined
+          }
+          onClick={toggleAuction}
         >
           <svg
             viewBox="0 0 24 24"
