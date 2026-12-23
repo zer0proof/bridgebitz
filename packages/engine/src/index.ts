@@ -37,6 +37,7 @@ export {
 export {
   type AutoDriver,
   type AutoDriverOptions,
+  controllerOf,
   createAutoDriver,
 } from "./auto-driver";
 export {
