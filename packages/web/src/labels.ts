@@ -6,6 +6,7 @@
  */
 
 import type {
+  Call,
   Card,
   Contract,
   Rank,
@@ -90,4 +91,26 @@ export function contractName(contract: Contract): string {
     throw new Error(`contractName: level ${contract.level} out of range`);
   }
   return `${level} ${STRAIN_NAME[contract.strain]} by ${SEAT_NAME[contract.declarer]}${doublingName(contract)}`;
+}
+
+export function levelWord(level: number): string {
+  const word = LEVEL_WORD[level - 1];
+  if (word === undefined) {
+    throw new Error(`levelWord: level ${level} out of range`);
+  }
+  return word;
+}
+
+/** "one no-trump", "pass", "double", "redouble" — a call's spoken name. */
+export function callName(call: Call): string {
+  switch (call.type) {
+    case "pass":
+      return "pass";
+    case "double":
+      return "double";
+    case "redouble":
+      return "redouble";
+    case "bid":
+      return `${levelWord(call.level)} ${STRAIN_NAME[call.strain]}`;
+  }
 }
