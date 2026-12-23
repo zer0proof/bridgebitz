@@ -1,4 +1,10 @@
-import { render, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 // The matcher value comes from the dist path (vitest-axe 0.1.0's root
 // shim is type-only); the assertion typing is declared locally because
@@ -7,6 +13,7 @@ import { axe } from "vitest-axe";
 import { toHaveNoViolations } from "vitest-axe/dist/matchers";
 import App from "./App";
 import { setPacing, setSeedSource, useTable } from "./store";
+import { bidToPlay } from "./test-helpers";
 
 declare module "vitest" {
   interface Assertion {
@@ -17,8 +24,9 @@ declare module "vitest" {
 expect.extend({ toHaveNoViolations });
 
 // ADR-0002 item 9: axe-core smoke on the rendered key screens, in CI
-// from the first web ticket onward. Screens: the opening auction, and
-// mid-play with cards on the table.
+// from the first web ticket onward. Screens: the opening auction, the
+// live auction with explanations and the bidding box, mid-play with
+// cards on the table, and the reopened auction record.
 
 beforeEach(() => {
   document.documentElement.lang = "en";
@@ -33,9 +41,39 @@ describe("axe smoke (ADR-0002)", () => {
     expect(results).toHaveNoViolations();
   });
 
+  it("passes on a live auction with explanations and the bidding box", async () => {
+    setPacing(0);
+    render(<App />);
+    await waitFor(() => {
+      expect(useTable.getState().actor).toBe("S");
+    });
+    const first = useTable.getState().legalCalls[0];
+    if (first !== undefined) {
+      act(() => {
+        useTable.getState().call(first);
+      });
+    }
+    await waitFor(() => {
+      expect(useTable.getState().auction?.calls.length ?? 0).toBeGreaterThan(1);
+    });
+    const results = await axe(document.body);
+    expect(results).toHaveNoViolations();
+  });
+
+  it("passes on the reopened auction record during play", async () => {
+    setPacing(0);
+    render(<App />);
+    await bidToPlay();
+    fireEvent.click(screen.getByRole("button", { name: "Auction record" }));
+    expect(screen.getByRole("table", { name: /auction/i })).toBeDefined();
+    const results = await axe(document.body);
+    expect(results).toHaveNoViolations();
+  });
+
   it("passes mid-play with a trick on the table", async () => {
     setPacing(0);
     render(<App />);
+    await bidToPlay();
     // Play South's first card, then wait for the next human turn so the
     // DOM is stable (AI cards on the table, dummy likely revealed).
     await waitFor(() => {
