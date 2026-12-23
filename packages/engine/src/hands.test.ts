@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Card, type Rank, type Suit, SUITS } from "./cards";
+import type { Card } from "./cards";
 import {
   areTouching,
   bySuit,

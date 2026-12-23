@@ -15,9 +15,9 @@
  */
 
 import type { Call } from "./auction";
-import type { Card, Seat } from "./cards";
 import { decideBid } from "./bidding-brain";
 import { SAYC_BASIC } from "./bidding-table";
+import type { Card, Seat } from "./cards";
 import { decidePlay } from "./play-brain";
 import type { SeatView } from "./rubber";
 

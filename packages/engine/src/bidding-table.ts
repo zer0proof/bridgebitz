@@ -29,9 +29,7 @@ export interface RuleSpec {
 
 /** Format a range the way the UI speaks it: "15–17", "8+", "0–5". */
 export function formatRange(range: HcpRange): string {
-  return range.max === null
-    ? `${range.min}+`
-    : `${range.min}–${range.max}`;
+  return range.max === null ? `${range.min}+` : `${range.min}–${range.max}`;
 }
 
 /** The opening ladder, §5.1. Checked in array order. */

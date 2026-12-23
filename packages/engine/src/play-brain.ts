@@ -21,12 +21,7 @@
  * card with the same transparent marker as bidding (spec §5.9).
  */
 
-import {
-  type AuctionRecord,
-  type CallAction,
-  type Contract,
-  type Doubling,
-} from "./auction";
+import type { AuctionRecord, CallAction, Contract, Doubling } from "./auction";
 import {
   type Card,
   cardKey,
@@ -35,15 +30,14 @@ import {
   RANKS,
   type Rank,
   type Seat,
-  sideOf,
-  type Suit,
   SUITS,
+  type Suit,
+  sideOf,
 } from "./cards";
-import type { PlayRecord } from "./play";
 import {
   bySuit,
-  cheapestWinner,
   cardBeats,
+  cheapestWinner,
   hcp,
   interiorSequenceTop,
   isProtected,
@@ -51,6 +45,7 @@ import {
   rankIndex,
   topTouchingRun,
 } from "./hands";
+import type { PlayRecord } from "./play";
 import type { SeatView } from "./rubber";
 
 export interface PlayDecision {
@@ -226,7 +221,8 @@ function unseenTrumpsForDefense(ctx: PlayContext): number {
   }
   const trump: Suit = ctx.contract.strain;
   const dummyHand = ctx.view.dummy?.hand ?? [];
-  const held = countInSuit(ctx.actingHand, trump) + countInSuit(dummyHand, trump);
+  const held =
+    countInSuit(ctx.actingHand, trump) + countInSuit(dummyHand, trump);
   const played = playedCards(ctx).filter((card) => card.suit === trump).length;
   return 13 - held - played;
 }
@@ -240,7 +236,11 @@ function countInSuit(hand: readonly Card[], suit: Suit): number {
  * seen (own hand, visible partner, played cards), and no opponent can
  * ruff it away — so side suits need the trumps drawn first.
  */
-function isSureWinner(ctx: PlayContext, card: Card, defensive: boolean): boolean {
+function isSureWinner(
+  ctx: PlayContext,
+  card: Card,
+  defensive: boolean,
+): boolean {
   const higherSeen = RANKS.filter(
     (rank) => rankIndex(rank) > rankIndex(card.rank),
   ).every((rank) => ctx.seen.has(`${rank}${card.suit}`));
@@ -254,7 +254,9 @@ function isSureWinner(ctx: PlayContext, card: Card, defensive: boolean): boolean
   if (card.suit === trump) {
     return true;
   }
-  return defensive ? unseenTrumpsForDefense(ctx) === 0 : trumpsOutstanding(ctx) === 0;
+  return defensive
+    ? unseenTrumpsForDefense(ctx) === 0
+    : trumpsOutstanding(ctx) === 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -327,9 +329,10 @@ function finesseLead(ctx: PlayContext): PlayDecision | null {
     return null;
   }
   // The intervening defender sits between this hand and the tenace.
-  const partnerSeat = ctx.actor === ctx.view.seat
-    ? (ctx.view.dummy?.seat ?? null)
-    : ctx.view.seat;
+  const partnerSeat =
+    ctx.actor === ctx.view.seat
+      ? (ctx.view.dummy?.seat ?? null)
+      : ctx.view.seat;
   if (partnerSeat === null || nextSeat(nextSeat(ctx.actor)) !== partnerSeat) {
     return null;
   }
@@ -431,6 +434,18 @@ function declareFollow(ctx: PlayContext, legal: Card[]): PlayDecision {
 // The defense (spec §5.10)
 // ---------------------------------------------------------------------------
 
+/** The other defender — never the seat-mate when the dummy sits there. */
+function defensePartnerOf(ctx: PlayContext): Seat {
+  const declarer = ctx.contract.declarer;
+  const dummy = partnerOf(declarer);
+  for (const seat of ["N", "E", "S", "W"] as const) {
+    if (seat !== ctx.view.seat && seat !== declarer && seat !== dummy) {
+      return seat;
+    }
+  }
+  return partnerOf(ctx.view.seat);
+}
+
 function defendPlay(ctx: PlayContext, legal: Card[]): PlayDecision {
   return ctx.leading ? defendLead(ctx) : defendFollow(ctx, legal);
 }
@@ -467,7 +482,7 @@ function defendLead(ctx: PlayContext): PlayDecision {
 }
 
 function partnerLedSuit(ctx: PlayContext): Suit | null {
-  const partner = partnerOf(ctx.view.seat);
+  const partner = defensePartnerOf(ctx);
   for (let i = ctx.completed.length - 1; i >= 0; i--) {
     const trick = ctx.completed[i];
     if (trick !== undefined && trick.leader === partner) {
@@ -487,13 +502,17 @@ function defendFollow(ctx: PlayContext, legal: Card[]): PlayDecision {
   const setting = winningNowSetsContract(ctx);
   const position = ctx.open.plays.length; // 1 = second hand, 2 = third, 3 = fourth
   const leader = ctx.open.leader;
-  const partnerWinning =
-    best.seat !== ctx.actor && sideOf(best.seat) === sideOf(ctx.view.seat);
+  // The defense's partner is the other defender — the seat-mate may be
+  // the dummy and then belongs to the declaring side.
+  const partnerWinning = best.seat === defensePartnerOf(ctx);
 
   if (position === 1) {
     // Second hand low, with the two pinned exceptions.
     if (setting && cheap !== null) {
-      return { card: cheap, explanation: "take the trick that sets the contract" };
+      return {
+        card: cheap,
+        explanation: "take the trick that sets the contract",
+      };
     }
     const ledHonorByDeclarer =
       sideOf(leader) === sideOf(ctx.contract.declarer) &&
@@ -505,7 +524,8 @@ function defendFollow(ctx: PlayContext, legal: Card[]): PlayDecision {
         explanation: "cover the led honor with the higher honor",
       };
     }
-    return lowestFollow(ctx, legal, "second hand low");
+    // Void in the led suit: the discard rule decides, not a low card.
+    return followOrDiscard(ctx, legal, "second hand low");
   }
 
   if (partnerWinning) {
@@ -515,7 +535,9 @@ function defendFollow(ctx: PlayContext, legal: Card[]): PlayDecision {
     return {
       card: cheap,
       explanation:
-        position === 2 ? "third hand high" : "fourth hand wins as cheaply as possible",
+        position === 2
+          ? "third hand high"
+          : "fourth hand wins as cheaply as possible",
     };
   }
   return followOrDiscard(ctx, legal, "cannot win the trick");
@@ -547,9 +569,7 @@ function openingLead(ctx: PlayContext): PlayDecision {
   if (partnerBid !== null && (suits[partnerBid]?.length ?? 0) > 0) {
     const cards = suits[partnerBid] ?? [];
     const lead =
-      topTouchingRun(cards) >= 2
-        ? (cards[0] ?? null)
-        : lowestOf(cards);
+      topTouchingRun(cards) >= 2 ? (cards[0] ?? null) : lowestOf(cards);
     if (lead !== null) {
       return {
         card: lead,
@@ -561,7 +581,8 @@ function openingLead(ctx: PlayContext): PlayDecision {
   if (nt) {
     // Top of three touching honors.
     const runSuit = bestSuitBy(ctx, (cards) =>
-      topTouchingRun(cards) >= 3 && isHonorRank(cards[0] ?? ({ rank: "2", suit: "♣" } as Card))
+      topTouchingRun(cards) >= 3 &&
+      isHonorRank(cards[0] ?? ({ rank: "2", suit: "♣" } as Card))
         ? cards.length
         : -1,
     );
@@ -589,7 +610,8 @@ function openingLead(ctx: PlayContext): PlayDecision {
 
     // Fourth-best from 4+ with an honor.
     const fourthSuit = bestSuitBy(ctx, (cards) =>
-      cards.length >= 4 && isHonorRank(cards[0] ?? ({ rank: "2", suit: "♣" } as Card))
+      cards.length >= 4 &&
+      isHonorRank(cards[0] ?? ({ rank: "2", suit: "♣" } as Card))
         ? cards.length
         : -1,
     );
@@ -597,7 +619,10 @@ function openingLead(ctx: PlayContext): PlayDecision {
       const cards = suits[fourthSuit] ?? [];
       const fourth = cards[3];
       if (fourth !== undefined) {
-        return { card: fourth, explanation: "fourth-best from the strong suit" };
+        return {
+          card: fourth,
+          explanation: "fourth-best from the strong suit",
+        };
       }
     }
 
@@ -732,13 +757,13 @@ function bestSuitBy(
   return best;
 }
 
-/** Any suit the defender's partner bid during the auction. */
+/** Any suit the defense partner bid during the auction. */
 function partnerBidSuit(ctx: PlayContext): Suit | null {
   const record = ctx.view.auction[ctx.view.auction.length - 1];
   if (record === undefined) {
     return null;
   }
-  const partner = partnerOf(ctx.view.seat);
+  const partner = defensePartnerOf(ctx);
   const bid = record.calls.find(
     (entry: CallAction): boolean =>
       entry.seat === partner &&

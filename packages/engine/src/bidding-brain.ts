@@ -15,23 +15,23 @@
  * redoubles, and passes any auction containing a double (spec §5.7).
  */
 
-import type { BiddingTable, HcpRange } from "./bidding-table";
-import { HIGHER_FIRST } from "./bidding-table";
 import {
   type AuctionRecord,
   type Call,
   type CallAction,
-  PASS,
   bid as makeBid,
+  PASS,
 } from "./auction";
+import type { BiddingTable, HcpRange } from "./bidding-table";
+import { HIGHER_FIRST } from "./bidding-table";
 import {
   type Card,
-  type Seat,
-  sideOf,
-  STRAINS,
-  type Suit,
-  SUITS,
   partnerOf,
+  type Seat,
+  STRAINS,
+  SUITS,
+  type Suit,
+  sideOf,
 } from "./cards";
 import {
   bySuit,
@@ -200,9 +200,7 @@ function tryCall(
   explanation: string,
   fallback: () => BiddingDecision,
 ): BiddingDecision {
-  return isLegal(legal, chosen)
-    ? { call: chosen, explanation }
-    : fallback();
+  return isLegal(legal, chosen) ? { call: chosen, explanation } : fallback();
 }
 
 function pass(explanation: string): BiddingDecision {
@@ -295,7 +293,13 @@ function placeBlackwood(
     return outOfBook(table);
   }
   const shown =
-    answerStrain === "♦" ? 1 : answerStrain === "♥" ? 2 : answerStrain === "♠" ? 3 : 0;
+    answerStrain === "♦"
+      ? 1
+      : answerStrain === "♥"
+        ? 2
+        : answerStrain === "♠"
+          ? 3
+          : 0;
   const mine = aceCount(flatCards(ctx));
   // 5♣ shows 0 or 4: with an ace in my own hand, partner showed 0.
   const partnerAces = answerStrain === "♣" ? (mine > 0 ? 0 : 4) : shown;
@@ -359,7 +363,12 @@ function openTheBidding(
   // Preempts and weak twos: best good suit at each length gate.
   const seven = bestPreemptSuit(ctx, 7, true);
   if (seven !== null && rangeHolds(open.preemptThree.hcp, points)) {
-    return tryCall(legal, makeBid(3, seven), open.preemptThree.explanation, oob);
+    return tryCall(
+      legal,
+      makeBid(3, seven),
+      open.preemptThree.explanation,
+      oob,
+    );
   }
   const eight = bestPreemptSuit(ctx, 8, false);
   if (eight !== null && rangeHolds(open.preemptFour.hcp, points)) {
@@ -423,8 +432,12 @@ function openingSuitChoice(ctx: AuctionContext): Suit | null {
   if (candidates.length === 0) {
     return null;
   }
-  const maxLength = Math.max(...candidates.map((suit) => suitLength(ctx, suit)));
-  const longest = candidates.filter((suit) => suitLength(ctx, suit) === maxLength);
+  const maxLength = Math.max(
+    ...candidates.map((suit) => suitLength(ctx, suit)),
+  );
+  const longest = candidates.filter(
+    (suit) => suitLength(ctx, suit) === maxLength,
+  );
   if (longest.length === 1) {
     return longest[0] ?? null;
   }
@@ -674,10 +687,20 @@ function respondToOneNotrump(
     );
   }
   if (rangeHolds(nt.inviteTwoNotrump.hcp, points)) {
-    return tryCall(legal, makeBid(2, "NT"), nt.inviteTwoNotrump.explanation, oob);
+    return tryCall(
+      legal,
+      makeBid(2, "NT"),
+      nt.inviteTwoNotrump.explanation,
+      oob,
+    );
   }
   if (rangeHolds(nt.gameThreeNotrump.hcp, points)) {
-    return tryCall(legal, makeBid(3, "NT"), nt.gameThreeNotrump.explanation, oob);
+    return tryCall(
+      legal,
+      makeBid(3, "NT"),
+      nt.gameThreeNotrump.explanation,
+      oob,
+    );
   }
   return outOfBook(table);
 }
@@ -692,19 +715,13 @@ function respondToTwoNotrump(
     (suit) => suitLength(ctx, suit) >= 4,
   );
   if (fourCardMajor !== undefined) {
-    return tryCall(
-      legal,
-      makeBid(3, "♣"),
-      nt.stayman.explanation,
-      () => outOfBook(table),
+    return tryCall(legal, makeBid(3, "♣"), nt.stayman.explanation, () =>
+      outOfBook(table),
     );
   }
   if (rangeHolds(nt.game.hcp, ctx.hcp)) {
-    return tryCall(
-      legal,
-      makeBid(3, "NT"),
-      nt.game.explanation,
-      () => outOfBook(table),
+    return tryCall(legal, makeBid(3, "NT"), nt.game.explanation, () =>
+      outOfBook(table),
     );
   }
   return pass("no major and no game values over 2NT");
@@ -762,10 +779,7 @@ function responderFinalBeat(
   if (myResponse === undefined || partnerLatest === undefined) {
     return outOfBook(table);
   }
-  if (
-    myResponse.call.type !== "bid" ||
-    partnerLatest.call.type !== "bid"
-  ) {
+  if (myResponse.call.type !== "bid" || partnerLatest.call.type !== "bid") {
     return outOfBook(table);
   }
 
@@ -889,13 +903,28 @@ function staymanFollowUp(
   }
   if (gameForcing) {
     // No fit over the 2NT-based Stayman: 3NT it is.
-    return tryCall(legal, makeBid(3, "NT"), nt.gameThreeNotrump.explanation, oob);
+    return tryCall(
+      legal,
+      makeBid(3, "NT"),
+      nt.gameThreeNotrump.explanation,
+      oob,
+    );
   }
   if (rangeHolds(nt.inviteTwoNotrump.hcp, ctx.hcp)) {
-    return tryCall(legal, makeBid(2, "NT"), nt.inviteTwoNotrump.explanation, oob);
+    return tryCall(
+      legal,
+      makeBid(2, "NT"),
+      nt.inviteTwoNotrump.explanation,
+      oob,
+    );
   }
   if (rangeHolds(nt.gameThreeNotrump.hcp, ctx.hcp)) {
-    return tryCall(legal, makeBid(3, "NT"), nt.gameThreeNotrump.explanation, oob);
+    return tryCall(
+      legal,
+      makeBid(3, "NT"),
+      nt.gameThreeNotrump.explanation,
+      oob,
+    );
   }
   return pass("nothing to add over the Stayman answer");
 }
@@ -1067,7 +1096,6 @@ function decideAsOpener(
   if (response.call.type !== "bid") {
     return outOfBook(table);
   }
-  const oob = () => outOfBook(table);
 
   const partnerPassedFirst = ctx.calls
     .slice(0, ctx.calls.indexOf(firstBid))
@@ -1163,7 +1191,10 @@ function strongTwoClubRebid(
   }
   let best: Suit | null = null;
   for (const suit of SUITS) {
-    if (suitLength(ctx, suit) >= 5 && (best === null || suitLength(ctx, suit) > suitLength(ctx, best))) {
+    if (
+      suitLength(ctx, suit) >= 5 &&
+      (best === null || suitLength(ctx, suit) > suitLength(ctx, best))
+    ) {
       best = suit;
     }
   }
@@ -1213,15 +1244,35 @@ function jacobyOpenerRebid(
     );
   });
   if (second !== undefined) {
-    return tryCall(legal, makeBid(4, second), rebids.goodSecondSuit.explanation, oob);
+    return tryCall(
+      legal,
+      makeBid(4, second),
+      rebids.goodSecondSuit.explanation,
+      oob,
+    );
   }
   if (rangeHolds(rebids.maximumThreeMajor.hcp, ctx.hcp)) {
-    return tryCall(legal, makeBid(3, trump), rebids.maximumThreeMajor.explanation, oob);
+    return tryCall(
+      legal,
+      makeBid(3, trump),
+      rebids.maximumThreeMajor.explanation,
+      oob,
+    );
   }
   if (rangeHolds(rebids.mediumThreeNotrump.hcp, ctx.hcp)) {
-    return tryCall(legal, makeBid(3, "NT"), rebids.mediumThreeNotrump.explanation, oob);
+    return tryCall(
+      legal,
+      makeBid(3, "NT"),
+      rebids.mediumThreeNotrump.explanation,
+      oob,
+    );
   }
-  return tryCall(legal, makeBid(4, trump), rebids.minimumFourMajor.explanation, oob);
+  return tryCall(
+    legal,
+    makeBid(4, trump),
+    rebids.minimumFourMajor.explanation,
+    oob,
+  );
 }
 
 function isSequential(cards: readonly Card[]): boolean {
@@ -1361,17 +1412,17 @@ function openerRebid(
       const chosen = mediumOrBetter
         ? makeBid(cheapest + 1, responseSuit)
         : makeBid(cheapest, responseSuit);
-      return tryCall(
-        legal,
-        chosen,
-        rebids.raiseResponderSuit.explanation,
-        oob,
-      );
+      return tryCall(legal, chosen, rebids.raiseResponderSuit.explanation, oob);
     }
   }
 
   if (isBalancedView(ctx) && rangeHolds(rebids.twoNotrumpRebid.hcp, points)) {
-    return tryCall(legal, makeBid(2, "NT"), rebids.twoNotrumpRebid.explanation, oob);
+    return tryCall(
+      legal,
+      makeBid(2, "NT"),
+      rebids.twoNotrumpRebid.explanation,
+      oob,
+    );
   }
   if (isBalancedView(ctx) && rangeHolds(rebids.oneNotrumpRebid.hcp, points)) {
     return tryCall(
@@ -1412,14 +1463,13 @@ function cheapestNewSuit(
         continue;
       }
       const spec =
-        level === 1 ? table.rebids.newSuitOneLevel : table.rebids.newSuitTwoLevel;
+        level === 1
+          ? table.rebids.newSuitOneLevel
+          : table.rebids.newSuitTwoLevel;
       if (level === 2 && !rangeHolds(spec.hcp, points)) {
         break;
       }
-      if (
-        best === null ||
-        suitLength(ctx, suit) > suitLength(ctx, best.suit)
-      ) {
+      if (best === null || suitLength(ctx, suit) > suitLength(ctx, best.suit)) {
         best = { level, suit, explanation: spec.explanation };
       }
       break;
@@ -1474,7 +1524,12 @@ function overcall(
     rangeHolds(overcalls.oneNotrump.hcp, points) &&
     hasStopper(ctx.suits[theirSuit] ?? [])
   ) {
-    return tryCall(legal, makeBid(1, "NT"), overcalls.oneNotrump.explanation, oob);
+    return tryCall(
+      legal,
+      makeBid(1, "NT"),
+      overcalls.oneNotrump.explanation,
+      oob,
+    );
   }
 
   // Suit overcalls: the longest suit clearing the quality gate for the
@@ -1509,7 +1564,12 @@ function overcall(
   }
   if (best !== null) {
     const spec = best.level === 1 ? overcalls.oneLevel : overcalls.twoLevel;
-    return tryCall(legal, makeBid(best.level, best.suit), spec.explanation, oob);
+    return tryCall(
+      legal,
+      makeBid(best.level, best.suit),
+      spec.explanation,
+      oob,
+    );
   }
   return pass(overcalls.passExplanation);
 }
@@ -1551,11 +1611,13 @@ function advance(
     }
   }
 
-  if (
-    isBalancedView(ctx) &&
-    rangeHolds(advancer.twoNotrump.hcp, ctx.hcp)
-  ) {
-    return tryCall(legal, makeBid(2, "NT"), advancer.twoNotrump.explanation, oob);
+  if (isBalancedView(ctx) && rangeHolds(advancer.twoNotrump.hcp, ctx.hcp)) {
+    return tryCall(
+      legal,
+      makeBid(2, "NT"),
+      advancer.twoNotrump.explanation,
+      oob,
+    );
   }
   const theirSuit = theirOpenedSuit(ctx);
   if (
@@ -1563,7 +1625,12 @@ function advance(
     rangeHolds(advancer.oneNotrump.hcp, ctx.hcp) &&
     hasStopper(ctx.suits[theirSuit] ?? [])
   ) {
-    return tryCall(legal, makeBid(1, "NT"), advancer.oneNotrump.explanation, oob);
+    return tryCall(
+      legal,
+      makeBid(1, "NT"),
+      advancer.oneNotrump.explanation,
+      oob,
+    );
   }
 
   // Own 5+ suit, non-forcing, at the cheapest level.
@@ -1571,7 +1638,12 @@ function advance(
   if (own !== null) {
     const level = lowestLegalLevel(legal, own);
     if (level !== null) {
-      return tryCall(legal, makeBid(level, own), advancer.ownSuit.explanation, oob);
+      return tryCall(
+        legal,
+        makeBid(level, own),
+        advancer.ownSuit.explanation,
+        oob,
+      );
     }
   }
   return pass(table.overcalls.passExplanation);

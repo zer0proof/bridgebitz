@@ -18,10 +18,9 @@
  * AI declarer plays the human's cards and the driver does not stop.
  */
 
-import type { Brain, BasicBrain } from "./brain";
+import type { BasicBrain, Brain } from "./brain";
 import { partnerOf, type Seat } from "./cards";
-import type { StepResult } from "./rubber";
-import type { Rubber } from "./rubber";
+import type { Rubber, StepResult } from "./rubber";
 
 /** Enough actions for any rubber a brain can actually produce. */
 const ACTION_GUARD = 10_000;

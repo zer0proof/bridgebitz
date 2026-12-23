@@ -15,7 +15,7 @@
  * Nothing here inspects anything but the cards it is handed.
  */
 
-import { type Card, RANKS, type Rank, type Suit, SUITS } from "./cards";
+import { type Card, RANKS, type Rank, SUITS, type Suit } from "./cards";
 
 /** The 4-3-2-1 point count (spec §5.11 limitation 2: everywhere in v1). */
 export const HCP_VALUES: Readonly<Record<Rank, number>> = {
@@ -122,7 +122,9 @@ export function topTouchingRun(cards: readonly Card[]): number {
   if (cards.length === 0) {
     return 0;
   }
-  const sorted = [...cards].sort((a, b) => rankIndex(b.rank) - rankIndex(a.rank));
+  const sorted = [...cards].sort(
+    (a, b) => rankIndex(b.rank) - rankIndex(a.rank),
+  );
   let run = 1;
   for (let i = 1; i < sorted.length; i++) {
     const upper = sorted[i - 1];
@@ -149,7 +151,9 @@ export function interiorSequenceTop(cards: readonly Card[]): Card | null {
   if (cards.length < 3) {
     return null;
   }
-  const sorted = [...cards].sort((a, b) => rankIndex(b.rank) - rankIndex(a.rank));
+  const sorted = [...cards].sort(
+    (a, b) => rankIndex(b.rank) - rankIndex(a.rank),
+  );
   const first = sorted[0];
   const second = sorted[1];
   const third = sorted[2];
@@ -187,7 +191,9 @@ export function isProtected(card: Card, suitCards: readonly Card[]): boolean {
 export function lowestCard(cards: readonly Card[]): Card | null {
   return extremumCard(cards, (a, b) => {
     const byRank = rankIndex(a.rank) - rankIndex(b.rank);
-    return byRank !== 0 ? byRank : SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit);
+    return byRank !== 0
+      ? byRank
+      : SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit);
   });
 }
 
@@ -195,7 +201,9 @@ export function lowestCard(cards: readonly Card[]): Card | null {
 export function highestCard(cards: readonly Card[]): Card | null {
   return extremumCard(cards, (a, b) => {
     const byRank = rankIndex(b.rank) - rankIndex(a.rank);
-    return byRank !== 0 ? byRank : SUITS.indexOf(b.suit) - SUITS.indexOf(a.suit);
+    return byRank !== 0
+      ? byRank
+      : SUITS.indexOf(b.suit) - SUITS.indexOf(a.suit);
   });
 }
 
@@ -208,9 +216,7 @@ export function cheapestWinner(
   best: Card,
   strain: Suit | "NT",
 ): Card | null {
-  const winners = legal.filter((card) =>
-    cardBeats(card, best, strain),
-  );
+  const winners = legal.filter((card) => cardBeats(card, best, strain));
   return lowestCard(winners);
 }
 

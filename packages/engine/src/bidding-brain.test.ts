@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  applyCall,
   type AuctionState,
+  applyCall,
   bid,
   type Call,
   type CallAction,
@@ -11,7 +11,7 @@ import {
 } from "./auction";
 import { decideBid } from "./bidding-brain";
 import { SAYC_BASIC } from "./bidding-table";
-import { type Card, type Seat } from "./cards";
+import type { Card, Seat } from "./cards";
 import { hcp } from "./hands";
 import type { SeatView } from "./rubber";
 import { cards, handOf } from "./test-hands";
@@ -82,16 +82,31 @@ describe("SAYC-basic table (spec §5 pins)", () => {
     expect(SAYC_BASIC.openings.oneNotrump.hcp).toEqual({ min: 15, max: 17 });
     expect(SAYC_BASIC.openings.twoNotrump.hcp).toEqual({ min: 20, max: 21 });
     expect(SAYC_BASIC.openings.threeNotrump.hcp).toEqual({ min: 25, max: 27 });
-    expect(SAYC_BASIC.openings.strongTwoClub.hcp).toEqual({ min: 22, max: null });
+    expect(SAYC_BASIC.openings.strongTwoClub.hcp).toEqual({
+      min: 22,
+      max: null,
+    });
     expect(SAYC_BASIC.openings.weakTwo.hcp).toEqual({ min: 6, max: 10 });
     expect(SAYC_BASIC.openings.oneOfASuit.hcp).toEqual({ min: 12, max: 21 });
   });
 
   it("pins the response and rebid ranges", () => {
-    expect(SAYC_BASIC.responses.singleRaiseMajor.hcp).toEqual({ min: 6, max: 9 });
-    expect(SAYC_BASIC.responses.jumpRaiseMajor.hcp).toEqual({ min: 10, max: 12 });
-    expect(SAYC_BASIC.responses.jacobyTwoNotrump.hcp).toEqual({ min: 13, max: null });
-    expect(SAYC_BASIC.rebids.overSingleRaise.invite.hcp).toEqual({ min: 16, max: 18 });
+    expect(SAYC_BASIC.responses.singleRaiseMajor.hcp).toEqual({
+      min: 6,
+      max: 9,
+    });
+    expect(SAYC_BASIC.responses.jumpRaiseMajor.hcp).toEqual({
+      min: 10,
+      max: 12,
+    });
+    expect(SAYC_BASIC.responses.jacobyTwoNotrump.hcp).toEqual({
+      min: 13,
+      max: null,
+    });
+    expect(SAYC_BASIC.rebids.overSingleRaise.invite.hcp).toEqual({
+      min: 16,
+      max: 18,
+    });
     expect(SAYC_BASIC.notrump.stayman.hcp).toEqual({ min: 8, max: null });
   });
 
@@ -219,7 +234,10 @@ describe("responses to 1-of-a-suit", () => {
   it("plays Jacoby 2NT on 13+ with 4+ support (§5.4)", () => {
     const hand = "♠9752 ♥AKQ8 ♦742 ♣A5";
     expect(hcp(cards(hand))).toBe(13);
-    const { decision } = decide(hand, "N", [["N", B(1, "♠")], ["E", p]]);
+    const { decision } = decide(hand, "N", [
+      ["N", B(1, "♠")],
+      ["E", p],
+    ]);
     expect(decision.call).toEqual(B(2, "NT"));
     expect(decision.explanation).toContain("Jacoby 2NT");
   });
@@ -242,7 +260,10 @@ describe("responses to 1-of-a-suit", () => {
   it("responds 1-level new suits up the line", () => {
     const hand = "♠32 ♥KQ85 ♦JT96 ♣973"; // 6 HCP, no club support
     expect(hcp(cards(hand))).toBe(6);
-    const { decision } = decide(hand, "N", [["N", B(1, "♣")], ["E", p]]);
+    const { decision } = decide(hand, "N", [
+      ["N", B(1, "♣")],
+      ["E", p],
+    ]);
     expect(decision.call).toEqual(B(1, "♦"));
   });
 
@@ -341,7 +362,10 @@ describe("the Jacoby 2NT script", () => {
   const responder13 = "♠9752 ♥AKQ8 ♦742 ♣A5"; // 13 HCP, 4 support, no void
 
   it("walks 1♠–2NT–4♠ and the responder passes the sign-off", () => {
-    const jacoby = decide(responder13, "N", [["N", B(1, "♠")], ["E", p]]);
+    const jacoby = decide(responder13, "N", [
+      ["N", B(1, "♠")],
+      ["E", p],
+    ]);
     expect(jacoby.decision.call).toEqual(B(2, "NT"));
 
     const signoff = decide(openerMin, "N", [
@@ -528,7 +552,10 @@ describe("the Blackwood tail script", () => {
 describe("the strong 2♣ script", () => {
   it("waits with 2♦ — the only v1 response", () => {
     const hand = "♠K94 ♥Q72 ♦J852 ♣963";
-    const { decision } = decide(hand, "N", [["N", B(2, "♣")], ["E", p]]);
+    const { decision } = decide(hand, "N", [
+      ["N", B(2, "♣")],
+      ["E", p],
+    ]);
     expect(decision.call).toEqual(B(2, "♦"));
     expect(decision.explanation).toContain("waiting");
   });
@@ -604,7 +631,7 @@ describe("overcalls and advancer", () => {
   it("plays the 1NT overcall: 15–18 balanced with a stopper", () => {
     const hand = "♠KJ4 ♥Q82 ♦KQ94 ♣A93";
     expect(hcp(cards(hand))).toBe(15);
-    const { decision } = decide(hand, "E", [["E", B(1, "♦")]],);
+    const { decision } = decide(hand, "E", [["E", B(1, "♦")]]);
     expect(decision.call).toEqual(B(1, "NT"));
   });
 
@@ -650,7 +677,10 @@ describe("bounds and out-of-book passes", () => {
   it("passes with the transparent marker when no rule matches", () => {
     // A weak-two opening has no pinned v1 response: the gap fires.
     const hand = "♠K94 ♥Q72 ♦J852 ♣963";
-    const { decision } = decide(hand, "N", [["N", B(2, "♥")], ["E", p]]);
+    const { decision } = decide(hand, "N", [
+      ["N", B(2, "♥")],
+      ["E", p],
+    ]);
     expect(decision.call).toEqual(PASS);
     expect(decision.explanation).toBe("no system rule — v1 passes by design");
     expect(decision.gap).toBe("bidding");

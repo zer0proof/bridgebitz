@@ -1,5 +1,5 @@
 /** Shared test helper: parse a compact hand spec. */
-import { type Card, type Rank, type Suit, SUITS } from "./cards";
+import { type Card, type Rank, SUITS, type Suit } from "./cards";
 
 /** "♠AQJT3" → the five cards; T stands for the 10. */
 export function cards(spec: string): Card[] {

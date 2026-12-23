@@ -35,6 +35,29 @@ export {
   REDOUBLE,
 } from "./auction";
 export {
+  type AutoDriver,
+  type AutoDriverOptions,
+  createAutoDriver,
+} from "./auto-driver";
+export {
+  type BiddingDecision,
+  decideBid,
+} from "./bidding-brain";
+export {
+  type BiddingTable,
+  formatRange,
+  HIGHER_FIRST,
+  type RuleSpec,
+  SAYC_BASIC,
+} from "./bidding-table";
+export {
+  type BasicBrain,
+  type Brain,
+  type BrainConfig,
+  createBrain,
+  type GapRecord,
+} from "./brain";
+export {
   type Card,
   cardKey,
   DECK_SIZE,
@@ -55,6 +78,29 @@ export {
   sortHand,
 } from "./cards";
 export {
+  areTouching,
+  bySuit,
+  cardBeats,
+  cheapestWinner,
+  HCP_VALUES,
+  hcp,
+  highestCard,
+  interiorSequenceTop,
+  isBalanced,
+  isGoodSuit,
+  isProtected,
+  lowestCard,
+  QUALITY_HONORS,
+  qualityHonorCount,
+  rankAt,
+  rankIndex,
+  type SuitMap,
+  suitLength,
+  suitQuality,
+  topHonorCount,
+  topTouchingRun,
+} from "./hands";
+export {
   applyPlay,
   createPlay,
   legalCards,
@@ -64,6 +110,11 @@ export {
   TRICKS_PER_DEAL,
   tricksWonBy,
 } from "./play";
+export {
+  contractOfAuction,
+  decidePlay,
+  type PlayDecision,
+} from "./play-brain";
 export { createRng, type RngSeed } from "./rng";
 export {
   createRubber,
@@ -95,56 +146,5 @@ export {
   slamBonus,
   undertrickPenalty,
 } from "./scoring";
-export {
-  areTouching,
-  bySuit,
-  cardBeats,
-  cheapestWinner,
-  HCP_VALUES,
-  hcp,
-  highestCard,
-  interiorSequenceTop,
-  isBalanced,
-  isGoodSuit,
-  isProtected,
-  lowestCard,
-  QUALITY_HONORS,
-  qualityHonorCount,
-  rankAt,
-  rankIndex,
-  type SuitMap,
-  suitLength,
-  suitQuality,
-  topHonorCount,
-  topTouchingRun,
-} from "./hands";
-export {
-  type BiddingDecision,
-  decideBid,
-} from "./bidding-brain";
-export {
-  type BiddingTable,
-  formatRange,
-  HIGHER_FIRST,
-  type RuleSpec,
-  SAYC_BASIC,
-} from "./bidding-table";
-export {
-  type PlayDecision,
-  contractOfAuction,
-  decidePlay,
-} from "./play-brain";
-export {
-  type BasicBrain,
-  type Brain,
-  type BrainConfig,
-  createBrain,
-  type GapRecord,
-} from "./brain";
-export {
-  type AutoDriver,
-  type AutoDriverOptions,
-  createAutoDriver,
-} from "./auto-driver";
 
 export const ENGINE_NAME = "bridgebitz-engine";
