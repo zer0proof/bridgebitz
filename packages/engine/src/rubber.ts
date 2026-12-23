@@ -9,9 +9,16 @@
  * (replay, undo, save/resume all ride it).
  *
  * Dealer rotation (ADR-0001): clockwise after every completed deal;
- * a pass-out advances the rotation with no score. Card play (and with
- * it scoring) arrives at v1 step ④, so an auction that ends in a contract
- * parks the engine in phase "play" with no legal actions until then.
+ * a pass-out advances the rotation with no score. Card play arrives at
+ * v1 step ④, so an auction that ends in a contract parks the engine in
+ * phase "play" with no legal actions until then.
+ *
+ * The rubber's scores live in a structured `Scoresheet` (v1 step ③,
+ * ticket #11): below-the-line entries per game, reason-tagged above-line
+ * entries, and a rubber winner once a side closes its second game.
+ * Vulnerability is derived from it (`gamesWonIn`), never stored. Deals
+ * score when the last trick falls (step ④); pass-outs leave the sheet
+ * untouched, partscores persisting toward the next game.
  */
 
 import {
@@ -34,6 +41,12 @@ import {
   sortHand,
 } from "./cards";
 import { createRng, type RngSeed } from "./rng";
+import {
+  createScoresheet,
+  type GameLine,
+  gamesWonIn,
+  type Scoresheet,
+} from "./scoring";
 
 /** Seats, in the order hands are dealt from the shuffled deck. */
 const DEAL_SEATS: readonly Seat[] = ["N", "E", "S", "W"];
@@ -101,6 +114,8 @@ export interface Rubber {
   step(action: LegalAction): StepResult;
   /** The complete, append-only action log. */
   log(): Action[];
+  /** The structured rubber scoresheet; the UI renders it as-is (spec §4). */
+  scoresheet(): Scoresheet;
   /** Current snapshot of the rubber. */
   status(): StepResult;
 }
@@ -114,7 +129,8 @@ export class RubberEngine implements Rubber {
   private auction: AuctionState;
   private readonly auctions: AuctionRecord[] = [];
   private readonly actionLog: Action[] = [];
-  private readonly gamesWon = { NS: 0, EW: 0 };
+  /** The single source of rubber score; gamesWon and vulnerability derive from it. */
+  private sheet: Scoresheet = createScoresheet();
 
   constructor(seed: RngSeed) {
     this.seed = String(seed);
@@ -169,8 +185,9 @@ export class RubberEngine implements Rubber {
     this.auctions[this.auctions.length - 1] = this.auctionRecord();
     if (this.auction.phase === "passed-out") {
       // ADR-0001: no score, cards thrown in, rotation advances, a fresh
-      // deal; partscores below the line persist (they live in the scores
-      // sheet, v1 step ③ — nothing has scored yet at this point).
+      // deal; partscores below the line persist — the scoresheet is
+      // untouched, so anything already below the line carries toward
+      // the next game (deals score at v1 step ④).
       this.dealer = nextSeat(this.dealer);
       this.dealNumber += 1;
       this.hands = this.dealCards(this.dealNumber);
@@ -184,6 +201,18 @@ export class RubberEngine implements Rubber {
     return [...this.actionLog];
   }
 
+  scoresheet(): Scoresheet {
+    const games: GameLine[] = this.sheet.games.map((game) => ({
+      belowLine: [...game.belowLine],
+      wonBy: game.wonBy,
+    }));
+    return {
+      games,
+      aboveLine: [...this.sheet.aboveLine],
+      rubberWinner: this.sheet.rubberWinner,
+    };
+  }
+
   status(): StepResult {
     return {
       phase: this.auction.phase === "complete" ? "play" : "auction",
@@ -195,11 +224,15 @@ export class RubberEngine implements Rubber {
   }
 
   private rubberScore(): RubberScore {
+    const gamesWon = {
+      NS: gamesWonIn(this.sheet, "NS"),
+      EW: gamesWonIn(this.sheet, "EW"),
+    };
     return {
-      gamesWon: { ...this.gamesWon },
+      gamesWon,
       vulnerable: {
-        NS: this.gamesWon.NS >= 1,
-        EW: this.gamesWon.EW >= 1,
+        NS: gamesWon.NS >= 1,
+        EW: gamesWon.EW >= 1,
       },
     };
   }

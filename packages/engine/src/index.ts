@@ -5,11 +5,11 @@
  * imports browser globals (enforced structurally — `tsconfig.json` exposes
  * no DOM type libraries, so any accidental DOM usage fails `tsc`).
  *
- * v1 step ② (ticket #10) ships the deck, the seeded shuffle, and the
- * auction: `createRubber(seed)`, `legalActions()`, `step(action)`, the
- * append-only `log()`, and per-seat `view()` projections. Rubber scoring
- * (step ③), card play and persistence (step ④), and brains (step ⑤)
- * extend this surface in later PRs.
+ * v1 step ② (ticket #10) shipped the deck, the seeded shuffle, and the
+ * auction; v1 step ③ (ticket #11) adds the rubber scoresheet: ADR-0001's
+ * normative scoring tables as pure functions and the structured
+ * `Scoresheet` every `Rubber` exposes. Card play and persistence (step
+ * ④) and brains (step ⑤) extend this surface in later PRs.
  */
 
 export {
@@ -60,5 +60,23 @@ export {
   type SeatView,
   type StepResult,
 } from "./rubber";
+export {
+  type AboveLineEntry,
+  type AboveLineReason,
+  type BelowLineEntry,
+  contractPoints,
+  createScoresheet,
+  type DealResult,
+  type GameLine,
+  gamesWonIn,
+  insultBonus,
+  isVulnerable,
+  overtrickPoints,
+  requiredTricks,
+  type Scoresheet,
+  scoreDeal,
+  slamBonus,
+  undertrickPenalty,
+} from "./scoring";
 
 export const ENGINE_NAME = "bridgebitz-engine";
