@@ -6,14 +6,19 @@
  * no DOM type libraries, so any accidental DOM usage fails `tsc`).
  *
  * v1 step ② (ticket #10) shipped the deck, the seeded shuffle, and the
- * auction; v1 step ③ (ticket #11) adds the rubber scoresheet: ADR-0001's
- * normative scoring tables as pure functions and the structured
- * `Scoresheet` every `Rubber` exposes. Card play and persistence (step
- * ④) and brains (step ⑤) extend this surface in later PRs.
+ * auction; step ③ (ticket #11) the rubber scoresheet; step ④ (ticket
+ * #12) card play, the full SeatView, undo/redo, and save/resume.
+ * Brains (step ⑤) extend this surface in later PRs.
  */
 
+export type {
+  Action,
+  CallInput,
+  LegalAction,
+  PlayAction,
+  PlayInput,
+} from "./action";
 export {
-  type Action,
   type AuctionRecord,
   applyCall,
   bid,
@@ -23,7 +28,6 @@ export {
   createAuction,
   DOUBLE,
   type Doubling,
-  type LegalAction,
   legalCalls,
   PASS,
   REDOUBLE,
@@ -48,15 +52,26 @@ export {
   sideOf,
   sortHand,
 } from "./cards";
+export {
+  applyPlay,
+  createPlay,
+  legalCards,
+  type PlayedCard,
+  type PlayRecord,
+  type PlayState,
+  TRICKS_PER_DEAL,
+  tricksWonBy,
+} from "./play";
 export { createRng, type RngSeed } from "./rng";
 export {
   createRubber,
   IllegalActionError,
   type Phase,
-  type PlayRecord,
   type Rubber,
   RubberEngine,
+  type RubberSave,
   type RubberScore,
+  resumeRubber,
   type SeatView,
   type StepResult,
 } from "./rubber";
