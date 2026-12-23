@@ -778,12 +778,13 @@ function discardChoice(ctx: PlayContext, legal: Card[]): PlayDecision {
   for (const suit of SUITS) {
     const cards = suits[suit] ?? [];
     for (const card of cards) {
-      const protectedCard =
-        card.rank === "A" ||
-        (card.rank !== "K" && card.rank !== "Q") ||
-        isProtected(card, cards);
+      // Never discard a card that could win: the ace, or a card that is
+      // currently the highest outstanding. Never break a guard: the K
+      // needs one guard, the Q two. Everything else may go.
+      const guarded =
+        (card.rank === "K" || card.rank === "Q") && isProtected(card, cards);
       const winner = isSureWinner(ctx, card, !ctx.declaring);
-      if (!protectedCard && !winner) {
+      if (card.rank !== "A" && !guarded && !winner) {
         safe.push(card);
       }
     }

@@ -981,14 +981,52 @@ function agreedFitStrain(ctx: AuctionContext): Suit | null {
 
 /**
  * Partner's book maximum for the ≥ 33 estimate — a documented choice:
- * the estimator sums my HCP with the top of partner's shown range.
+ * the estimator sums my HCP with the top of the range partner's calls
+ * show. A Jacoby sign-off refines the opening range (spec §5.4), and a
+ * raise of the agreed fit tops out at the invite's 18 or game's 21.
  */
 function partnerShownMax(ctx: AuctionContext, table: BiddingTable): number {
   const shown = table.shownStrength;
-  const opening = ctx.partnerNonPass[0];
+  const partnerCalls = ctx.partnerNonPass;
+  const opening = partnerCalls[0];
   if (opening === undefined || opening.call.type !== "bid") {
     return shown.defaultRange.max ?? 0;
   }
+  const myFirst = ctx.myNonPass[0];
+  const latest = partnerCalls.at(-1);
+  const latestBid =
+    latest !== undefined && latest.call.type === "bid" ? latest.call : null;
+
+  const jacoby =
+    myFirst !== undefined &&
+    myFirst.call.type === "bid" &&
+    myFirst.call.level === 2 &&
+    myFirst.call.strain === "NT";
+  if (jacoby && latestBid !== null) {
+    const openedSuit = bidStrain(opening);
+    if (
+      latestBid.level === 4 &&
+      openedSuit !== null &&
+      latestBid.strain === openedSuit
+    ) {
+      return 15; // the 4M sign-off shows the minimum (§5.4)
+    }
+    if (latestBid.level === 3 && latestBid.strain === "NT") {
+      return 17; // the artificial 3NT shows the medium
+    }
+    return 21; // 3M or a shape-showing rebid keeps the opening maximum
+  }
+
+  const fit = agreedFitStrain(ctx);
+  if (fit !== null && latestBid !== null && latestBid.strain === fit) {
+    if (latestBid.level === 3) {
+      return 18; // the invite over a single raise tops out at 18
+    }
+    if (latestBid.level === 4) {
+      return 21; // a game bid over a limit raise shows 16+
+    }
+  }
+
   const { level, strain } = opening.call;
   if (level === 1 && strain === "NT") {
     return shown.openingOneNotrump.max ?? 0;
@@ -1043,8 +1081,12 @@ function decideAsOpener(
 
   // Stayman answers over the 1NT and 2NT openings (spec §5.5).
   if ((level === 1 || level === 2) && strain === "NT") {
-    if (response.call.level === 3 && response.call.strain === "♣") {
-      return staymanAnswer(ctx, table, legal, level + 1);
+    if (
+      (response.call.level === 2 || response.call.level === 3) &&
+      response.call.strain === "♣"
+    ) {
+      // The answer sits at the ask's own level: 2x over 1NT, 3x over 2NT.
+      return staymanAnswer(ctx, table, legal, response.call.level);
     }
     // Other NT-opening follow-ups are unpinned — out of book.
     return outOfBook(table);
