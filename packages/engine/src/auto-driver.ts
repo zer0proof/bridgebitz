@@ -45,16 +45,6 @@ export function createAutoDriver(options: AutoDriverOptions): AutoDriver {
   const brains: Record<Seat, Brain> = normalizeBrains(options.brains);
   let actions = 0;
 
-  /** The seat whose brain chooses the play for `seat` right now. */
-  function controllerOf(seat: Seat, result: StepResult): Seat {
-    if (result.phase !== "play" || result.contract === null) {
-      return seat;
-    }
-    return seat === partnerOf(result.contract.declarer)
-      ? result.contract.declarer
-      : seat;
-  }
-
   function humanControls(seat: Seat, result: StepResult): boolean {
     return human !== null && controllerOf(seat, result) === human;
   }
@@ -133,6 +123,21 @@ function normalizeBrains(
     }
   }
   return bySeat as Record<Seat, Brain>;
+}
+
+/**
+ * The seat whose brain chooses the play for `seat` right now: during card
+ * play the declarer controls the dummy (spec §2; #4 §5.1). Exported for
+ * the UI, which needs the same routing to know which hand the human
+ * plays from — one home for the "declarer plays dummy" rule, not two.
+ */
+export function controllerOf(seat: Seat, result: StepResult): Seat {
+  if (result.phase !== "play" || result.contract === null) {
+    return seat;
+  }
+  return seat === partnerOf(result.contract.declarer)
+    ? result.contract.declarer
+    : seat;
 }
 
 /** The driver logs play reasons when the brain offers them. */
