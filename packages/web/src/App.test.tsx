@@ -1,13 +1,21 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
 import App from "./App";
+import { setPacing, setSeedSource, useTable } from "./store";
+
+beforeEach(() => {
+  setPacing(0);
+  setSeedSource(() => "app-seed");
+});
 
 describe("App", () => {
-  it("renders the Bridge Bitz shell with the engine workspace linked", () => {
+  it("mounts the Bridge Bitz shell and starts a rubber", async () => {
     render(<App />);
     expect(
       screen.getByRole("heading", { level: 1, name: "Bridge Bitz" }),
     ).toBeDefined();
-    expect(screen.getByText(/52-card deck/)).toBeDefined();
+    await waitFor(() => {
+      expect(useTable.getState().phase).not.toBe("auction");
+    });
   });
 });
