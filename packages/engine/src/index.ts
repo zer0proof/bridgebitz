@@ -7,8 +7,10 @@
  *
  * v1 step ② (ticket #10) shipped the deck, the seeded shuffle, and the
  * auction; step ③ (ticket #11) the rubber scoresheet; step ④ (ticket
- * #12) card play, the full SeatView, undo/redo, and save/resume.
- * Brains (step ⑤) extend this surface in later PRs.
+ * #12) card play, the full SeatView, undo/redo, and save/resume. Step ⑤
+ * (ticket #13) adds the brains — the SAYC-basic bidding tables, the
+ * heuristic card play, the pluggable `Brain` contract with gap
+ * markers — and the AutoDriver that drives AI seats through the engine.
  */
 
 export type {
@@ -93,5 +95,56 @@ export {
   slamBonus,
   undertrickPenalty,
 } from "./scoring";
+export {
+  areTouching,
+  bySuit,
+  cardBeats,
+  cheapestWinner,
+  HCP_VALUES,
+  hcp,
+  highestCard,
+  interiorSequenceTop,
+  isBalanced,
+  isGoodSuit,
+  isProtected,
+  lowestCard,
+  QUALITY_HONORS,
+  qualityHonorCount,
+  rankAt,
+  rankIndex,
+  type SuitMap,
+  suitLength,
+  suitQuality,
+  topHonorCount,
+  topTouchingRun,
+} from "./hands";
+export {
+  type BiddingDecision,
+  decideBid,
+} from "./bidding-brain";
+export {
+  type BiddingTable,
+  formatRange,
+  HIGHER_FIRST,
+  type RuleSpec,
+  SAYC_BASIC,
+} from "./bidding-table";
+export {
+  type PlayDecision,
+  contractOfAuction,
+  decidePlay,
+} from "./play-brain";
+export {
+  type BasicBrain,
+  type Brain,
+  type BrainConfig,
+  createBrain,
+  type GapRecord,
+} from "./brain";
+export {
+  type AutoDriver,
+  type AutoDriverOptions,
+  createAutoDriver,
+} from "./auto-driver";
 
 export const ENGINE_NAME = "bridgebitz-engine";
