@@ -9,6 +9,7 @@
 import { type Card, cardKey, type Seat } from "@bridgebitz/engine";
 import { cardName, SEAT_NAME } from "../labels";
 import { useTable } from "../store";
+import { CardArt } from "./CardFace";
 import { Backs, DummyHand, SouthHand } from "./Hand";
 
 function SeatBadge({ seat }: { seat: Seat }) {
@@ -68,10 +69,7 @@ function TrickDisplay() {
             className={`trick-slot p${played.seat}`}
           >
             <div className={className}>
-              <span className="corner" aria-hidden="true">
-                {played.card.rank}
-                <small>{played.card.suit}</small>
-              </span>
+              <CardArt card={played.card} />
               <span className="sr-only">
                 {SEAT_NAME[played.seat]} played {cardName(played.card)}
               </span>

@@ -73,11 +73,6 @@ export function cardName(card: Card): string {
   return `${RANK_NAME[card.rank]} of ${SUIT_NAME[card.suit]}`;
 }
 
-/** "Q♥" — the compact visible symbol of a card. */
-export function cardLabel(card: Card): string {
-  return `${card.rank}${card.suit}`;
-}
-
 function doublingName(contract: Contract): string {
   if (contract.doubling === "X") {
     return ", doubled";
@@ -95,10 +90,4 @@ export function contractName(contract: Contract): string {
     throw new Error(`contractName: level ${contract.level} out of range`);
   }
   return `${level} ${STRAIN_NAME[contract.strain]} by ${SEAT_NAME[contract.declarer]}${doublingName(contract)}`;
-}
-
-/** "4♠ by East X" — the compact visible contract. */
-export function contractLabel(contract: Contract): string {
-  const doubling = contract.doubling === "none" ? "" : ` ${contract.doubling}`;
-  return `${contract.level}${contract.strain} by ${SEAT_NAME[contract.declarer]}${doubling}`;
 }

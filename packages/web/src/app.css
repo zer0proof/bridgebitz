@@ -1,12 +1,16 @@
 /*
  * The locked hybrid (spec §6): prototype C's dark frame around
- * prototype A's felt core. One fixed green, validated to WCAG AA
- * against everything drawn on it (ADR-0002 item 6): near-white text
- * (#f2f0e6) on the lightest felt (#2b7247) is 5.1:1; the amber
- * highlight (#f0b429) against it is 3.1:1 for non-text indicators.
- * Selectors stay flat and specificity ascends, so the cascade is
- * source-order-predictable. prefers-reduced-motion always reduces to
- * an instant swap (item 7).
+ * prototype A's felt core — modernized per #24 review: no wood rim,
+ * soft depth instead. One fixed green, validated to WCAG AA against
+ * everything drawn on it (ADR-0002 item 6): near-white text (#f2f0e6)
+ * on the lightest felt (#2e6e4e) is 5.3:1; the amber highlight
+ * (#f0b429) against it is 3.3:1 for non-text indicators. Selectors
+ * stay flat and specificity ascends. prefers-reduced-motion always
+ * reduces to an instant swap (item 7).
+ *
+ * Real-table orientation: South's hand fans upright; East/West stacks
+ * lie sideways; trick cards land perpendicular to the hand they came
+ * from, slightly ajar, interlocking in a "+" around the center.
  */
 
 * {
@@ -21,7 +25,7 @@ body,
 }
 
 body {
-  background: #0d1117;
+  background: radial-gradient(1100px 700px at 50% 12%, #14202b, #0d1117 72%);
   color: #e6edf3;
   font-family: system-ui, "Segoe UI", sans-serif;
 }
@@ -115,6 +119,27 @@ body {
   font-style: italic;
 }
 
+.contract-symbol {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.strain-icon {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+.strain-icon.red {
+  color: #ff7b86;
+}
+
+.strain-nt {
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
 .bar-icons {
   display: flex;
   gap: 4px;
@@ -169,17 +194,18 @@ body {
   max-height: 640px;
   min-width: 720px;
   min-height: 500px;
-  border-radius: 24px;
+  border-radius: 26px;
   background: radial-gradient(
-    ellipse at 50% 42%,
-    #2b7247,
-    #1d5a37 62%,
-    #143f26
+    ellipse at 50% 40%,
+    #2e6e4e,
+    #1f5238 62%,
+    #173f2a
   );
-  border: 12px solid #3a2413;
+  border: 1px solid #0c2317;
   box-shadow:
-    inset 0 0 60px rgba(0, 0, 0, 0.5),
-    0 18px 50px rgba(0, 0, 0, 0.6);
+    inset 0 0 140px rgba(0, 0, 0, 0.3),
+    inset 0 2px 0 rgba(255, 255, 255, 0.06),
+    0 32px 90px rgba(0, 0, 0, 0.55);
 }
 
 .seat {
@@ -203,13 +229,13 @@ body {
 }
 
 .seat-w {
-  left: 20px;
+  left: 22px;
   top: 50%;
   transform: translateY(-50%);
 }
 
 .seat-e {
-  right: 20px;
+  right: 22px;
   top: 50%;
   transform: translateY(-50%);
 }
@@ -218,8 +244,8 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: rgba(0, 0, 0, 0.38);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(6, 16, 11, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   padding: 3px 12px;
   border-radius: 999px;
   font-size: 12.5px;
@@ -244,46 +270,23 @@ body {
 .card {
   position: relative;
   flex: none;
-  border-radius: 7px;
-  background: linear-gradient(160deg, #fffef2, #ece7d2);
-  border: 1px solid #b9b39d;
+  border-radius: 7% / 5%;
   color: #16130c;
-  box-shadow: 1px 2px 6px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
   transition:
     transform 0.15s ease,
     opacity 0.15s ease;
 }
 
-.card .corner {
-  position: absolute;
-  top: 4px;
-  left: 6px;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.card .corner small {
+.face-art {
   display: block;
-  font-size: 11px;
-}
-
-.card .pip {
-  position: absolute;
-  bottom: 5px;
-  right: 7px;
-  font-size: 20px;
-  opacity: 0.9;
+  width: 100%;
+  height: 100%;
 }
 
 .card--hand {
   width: 58px;
   height: 84px;
-  margin-left: -30px;
-}
-
-.card--hand:first-child {
-  margin-left: 0;
 }
 
 .card--small {
@@ -297,24 +300,14 @@ body {
   height: 76px;
 }
 
-.card--small .corner {
-  font-size: 11px;
-  top: 3px;
-  left: 4px;
-}
-
-.card--small .corner small {
-  font-size: 9px;
-}
-
-.card--small .pip {
-  font-size: 13px;
-  bottom: 3px;
-  right: 4px;
-}
-
 button.card {
-  all: unset;
+  appearance: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
   display: block;
   cursor: default;
 }
@@ -372,6 +365,18 @@ button.card.playable {
   align-items: flex-start;
 }
 
+/* South's hand fans in an arc, cards upright facing South */
+
+.fan-slot {
+  display: inline-block;
+  transform-origin: 50% 130%;
+  margin-left: -30px;
+}
+
+.fan-slot:first-child {
+  margin-left: 0;
+}
+
 .suit-col {
   display: flex;
   flex-direction: column;
@@ -381,20 +386,26 @@ button.card.playable {
   margin-top: 0;
 }
 
-/* card backs: hidden players */
+/* card backs: hidden players; East/West stacks lie sideways */
 
 .back {
   width: 44px;
   height: 64px;
   flex: none;
   border-radius: 6px;
-  border: 2px solid #e8e4d4;
-  background: repeating-linear-gradient(45deg, #274c77 0 6px, #1d3a5c 6px 12px);
+  border: 2px solid #dfe4ec;
+  background: repeating-linear-gradient(
+    135deg,
+    #24344e 0 7px,
+    #1b2940 7px 14px
+  );
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 
-.back--sm {
-  width: 36px;
-  height: 52px;
+.back--side {
+  width: 52px;
+  height: 36px;
+  border-radius: 5px;
 }
 
 .backs {
@@ -407,7 +418,7 @@ button.card.playable {
 
 .backs--column {
   flex-direction: column;
-  padding-top: 18px;
+  padding-top: 16px;
 }
 
 .backs--row .back {
@@ -415,7 +426,7 @@ button.card.playable {
 }
 
 .backs--column .back {
-  margin-top: -30px;
+  margin-top: -18px;
 }
 
 .backs--row .back:first-child {
@@ -426,21 +437,24 @@ button.card.playable {
   margin-top: 0;
 }
 
-/* --- the positional trick display --- */
+/* --- the trick display: a real-table pile --- */
+/* Each card lands perpendicular to the hand it came from — East and */
+/* West's cards lie sideways — slightly ajar, interlocking around the */
+/* center in a "+". */
 
 .trick-zone {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 300px;
-  height: 250px;
+  width: 220px;
+  height: 190px;
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
 
 .trick-number {
   position: absolute;
-  top: -4px;
+  top: -6px;
   left: 50%;
   transform: translateX(-50%);
   background: rgba(0, 0, 0, 0.45);
@@ -458,27 +472,27 @@ button.card.playable {
 }
 
 .pN {
-  top: 26px;
+  top: 18px;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translateX(-50%) rotate(-4deg);
 }
 
 .pS {
-  bottom: 6px;
+  bottom: 18px;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translateX(-50%) rotate(3deg);
 }
 
 .pW {
-  left: 30px;
+  left: 46px;
   top: 50%;
-  transform: translateY(-50%);
+  transform: translateY(-50%) rotate(-93deg);
 }
 
 .pE {
-  right: 30px;
+  right: 46px;
   top: 50%;
-  transform: translateY(-50%);
+  transform: translateY(-50%) rotate(94deg);
 }
 
 .card--trick {

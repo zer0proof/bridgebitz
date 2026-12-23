@@ -7,9 +7,10 @@
  * (step ⑦) and the scoring UI (step ⑧).
  */
 
-import type { Side } from "@bridgebitz/engine";
-import { contractLabel, contractName, SIDE_NAME } from "../labels";
+import type { Contract, Side, Strain } from "@bridgebitz/engine";
+import { contractName, SEAT_NAME, SIDE_NAME } from "../labels";
 import { useTable } from "../store";
+import { SuitGlyph } from "./SuitIcon";
 
 function SideStatus({ side }: { side: Side }) {
   const gamesWon = useTable((s) => s.score.gamesWon[side]);
@@ -32,6 +33,32 @@ function SideStatus({ side }: { side: Side }) {
   );
 }
 
+/** "4♠ by East" on screen; "four spades by East" spoken (§7.5). */
+function ContractStatus({ contract }: { contract: Contract }) {
+  return (
+    <span className="contract">
+      <span aria-hidden="true" className="contract-symbol">
+        {contract.level}
+        {contract.strain === "NT" ? (
+          <span className="strain-nt">NT</span>
+        ) : (
+          <SuitGlyph
+            suit={contract.strain}
+            className={`strain-icon${isRedStrain(contract.strain) ? " red" : ""}`}
+          />
+        )}
+        {` by ${SEAT_NAME[contract.declarer]}`}
+        {contract.doubling === "none" ? "" : ` ${contract.doubling}`}
+      </span>
+      <span className="sr-only">{contractName(contract)}</span>
+    </span>
+  );
+}
+
+function isRedStrain(strain: Strain): boolean {
+  return strain === "♦" || strain === "♥";
+}
+
 export function TopBar() {
   const contract = useTable((s) => s.contract);
   return (
@@ -43,10 +70,7 @@ export function TopBar() {
       {contract === null ? (
         <span className="contract pending">Bidding…</span>
       ) : (
-        <span className="contract">
-          <span aria-hidden="true">{contractLabel(contract)}</span>
-          <span className="sr-only">{contractName(contract)}</span>
-        </span>
+        <ContractStatus contract={contract} />
       )}
       <div className="bar-icons">
         <button

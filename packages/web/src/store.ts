@@ -93,7 +93,7 @@ let driver: AutoDriver | null = null;
 /** Bumped by every init; stale pumps see the change and stop. */
 let runId = 0;
 /** AI pacing: >0 milliseconds between actions, 0 microtasks, <0 frozen. */
-let paceMs = 450;
+let paceMs = 700;
 /** Where fresh rubbers take their seed; tests pin it for determinism. */
 let seedSource: () => string = defaultSeed;
 

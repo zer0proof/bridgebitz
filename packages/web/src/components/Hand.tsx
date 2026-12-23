@@ -33,17 +33,23 @@ export function SouthHand() {
   const playCard = useTable((s) => s.playCard);
   const { active, isLegal } = useIsLegal();
   const mine = active("S");
+  const mid = (cards.length - 1) / 2;
   return (
     <fieldset className="hand">
       <legend className="sr-only">Your hand</legend>
-      {cards.map((card) => (
-        <CardFace
+      {cards.map((card, index) => (
+        <span
           key={cardKey(card)}
-          card={card}
-          size="card--hand"
-          playable={mine && isLegal(card)}
-          onPlay={playCard}
-        />
+          className="fan-slot"
+          style={{ transform: `rotate(${(index - mid) * 3.2}deg)` }}
+        >
+          <CardFace
+            card={card}
+            size="card--hand"
+            playable={mine && isLegal(card)}
+            onPlay={playCard}
+          />
+        </span>
       ))}
     </fieldset>
   );
@@ -102,7 +108,7 @@ export function Backs({
         <span
           // biome-ignore lint/suspicious/noArrayIndexKey: identical decorative backs; position is the only identity
           key={index}
-          className={`back${orientation === "column" ? " back--sm" : ""}`}
+          className={`back${orientation === "column" ? " back--side" : ""}`}
         />
       ))}
     </div>
