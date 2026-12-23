@@ -39,25 +39,22 @@ describe("the table (v1 step ⑥)", () => {
     expect(buttons).toHaveLength(expectedButtons);
     expect(state.southHand.length).toBeGreaterThan(0);
 
-    // Every face-up card lives in the hand or the dummy — never a
-    // hidden seat's render.
+    // Every face-up card lives in one of the four identical hand groups
+    // — never a hidden seat's render.
     for (const button of buttons) {
-      expect(button.closest("fieldset.hand, fieldset.dummy")).not.toBeNull();
+      expect(button.closest("fieldset.hand")).not.toBeNull();
     }
 
     // Hidden players show card backs, fully aria-hidden (ADR-0002 §4).
-    const backs = document.querySelectorAll(".back");
+    const backs = document.querySelectorAll(".back-art");
     const expectedBacks = state.hands.reduce(
       (sum, hand) => sum + hand.backs,
       0,
     );
     expect(backs).toHaveLength(expectedBacks);
-    const backGroups = document.querySelectorAll(".backs");
-    expect(backGroups.length).toBeGreaterThan(0);
-    for (const group of backGroups) {
-      expect(group.getAttribute("aria-hidden")).toBe("true");
-    }
+    expect(backs.length).toBeGreaterThan(0);
     for (const back of backs) {
+      expect(back.getAttribute("aria-hidden")).toBe("true");
       expect(back.textContent).toBe("");
     }
   });
@@ -91,8 +88,7 @@ describe("the table (v1 step ⑥)", () => {
     const state = useTable.getState();
     const playable = document.querySelectorAll("button.card.playable");
     expect(playable).toHaveLength(state.legal.length);
-    const actingHand =
-      state.legalHand === "S" ? "fieldset.hand" : "fieldset.dummy";
+    const actingHand = `fieldset.hand--${state.legalHand?.toLowerCase() ?? "s"}`;
     for (const card of playable) {
       expect(card.closest(actingHand)).not.toBeNull();
     }

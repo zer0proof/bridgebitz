@@ -1,16 +1,16 @@
 /**
  * The felt board (spec §6): one fixed AA-validated green (ADR-0002
- * item 6), rounded rectangle, seats N/E/S/W around it, the positional
- * trick display in the center — the four played cards placed by seat.
- * The completed trick stays up (winner outlined, dimmed) until the
- * next trick's first card, so the result is readable at a glance.
+ * item 6), rounded rectangle, four identical seat-oriented hands, and
+ * the positional trick display in the center. The four played cards
+ * form a "+": straight (exact 90° for East/West), each offset slightly
+ * off-center toward its hand so all four are readable in the pile.
  */
 
-import { type Card, cardKey, type Seat } from "@bridgebitz/engine";
+import { cardKey, type Seat } from "@bridgebitz/engine";
 import { cardName, SEAT_NAME } from "../labels";
 import { useTable } from "../store";
 import { CardArt } from "./CardFace";
-import { Backs, DummyHand, SouthHand } from "./Hand";
+import { Hand } from "./Hand";
 
 function SeatBadge({ seat }: { seat: Seat }) {
   const dealer = useTable((s) => s.dealer);
@@ -24,22 +24,6 @@ function SeatBadge({ seat }: { seat: Seat }) {
     </div>
   );
 }
-
-function OpponentSeat({ seat }: { seat: "N" | "E" | "W" }) {
-  const hand = useTable((s) => s.hands.find((h) => h.seat === seat));
-  const dummySeat = useTable((s) => (s.dummy === null ? null : s.dummy.seat));
-  if (dummySeat === seat) {
-    return <DummyHand seat={seat} cards={hand?.cards ?? EMPTY} />;
-  }
-  return (
-    <Backs
-      count={hand?.backs ?? 13}
-      orientation={seat === "N" ? "row" : "column"}
-    />
-  );
-}
-
-const EMPTY: readonly Card[] = [];
 
 function TrickDisplay() {
   const trick = useTable((s) => s.trick);
@@ -56,8 +40,7 @@ function TrickDisplay() {
         const won = trick.winner === played.seat;
         const className = [
           "card",
-          "face",
-          "card--trick",
+          "trick-card",
           red ? "red" : "",
           won ? "won" : "",
         ]
@@ -87,20 +70,20 @@ export function Board() {
       <div className="felt">
         <div className="seat seat-n">
           <SeatBadge seat="N" />
-          <OpponentSeat seat="N" />
+          <Hand seat="N" />
         </div>
         <div className="seat seat-w">
           <SeatBadge seat="W" />
-          <OpponentSeat seat="W" />
+          <Hand seat="W" />
         </div>
         <div className="seat seat-e">
           <SeatBadge seat="E" />
-          <OpponentSeat seat="E" />
+          <Hand seat="E" />
         </div>
         <TrickDisplay />
         <div className="seat seat-s">
           <SeatBadge seat="S" />
-          <SouthHand />
+          <Hand seat="S" />
         </div>
       </div>
     </div>
