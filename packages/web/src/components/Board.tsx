@@ -9,6 +9,7 @@
 import { cardKey, type Seat } from "@bridgebitz/engine";
 import { cardName, SEAT_NAME } from "../labels";
 import { useTable } from "../store";
+import { AuctionTable } from "./AuctionTable";
 import { CardArt } from "./CardFace";
 import { Hand } from "./Hand";
 
@@ -81,6 +82,7 @@ export function Board() {
           <Hand seat="E" />
         </div>
         <TrickDisplay />
+        <AuctionTable />
         <div className="seat seat-s">
           <SeatBadge seat="S" />
           <Hand seat="S" />

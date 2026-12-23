@@ -1,7 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import App from "./App";
 import { setPacing, setSeedSource, useTable } from "./store";
+import { bidToPlay } from "./test-helpers";
 
 beforeEach(() => {
   setPacing(0);
@@ -14,8 +15,7 @@ describe("App", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Bridge Bitz" }),
     ).toBeDefined();
-    await waitFor(() => {
-      expect(useTable.getState().phase).not.toBe("auction");
-    });
+    await bidToPlay();
+    expect(useTable.getState().phase).toBe("play");
   });
 });

@@ -10,11 +10,11 @@
  * never reach the render tree (ADR-0002 item 4).
  *
  * **Driving the table.** The AutoDriver (spec §2's second client)
- * drives the AI seats. Until the auction UI lands (v1 step ⑦) it also
- * drives South's calls through South's brain — the auction plays out
- * automatically and the human takes over at the first card they
- * control. During play the driver stops whenever the human is to act,
- * which as declarer includes the dummy's cards (`controllerOf`).
+ * drives the AI seats. From v1 step ⑦ the human makes their own calls
+ * through the bidding box (`call`) and their own plays (`playCard`);
+ * the driver stops whenever the human controls the actor — during the
+ * auction that is South's own turn to call, and during play it includes
+ * the dummy's cards when South is declaring (`controllerOf`).
  *
  * **Pacing.** AI actions are spaced a few hundred milliseconds apart so
  * the positional trick display stays legible (the one minimal card-play
@@ -24,7 +24,9 @@
  */
 
 import {
+  type AuctionRecord,
   type AutoDriver,
+  type Call,
   type Card,
   type Contract,
   cardKey,
@@ -64,16 +66,22 @@ export interface TableState {
   readonly dealer: Seat;
   readonly actor: Seat | null;
   readonly score: RubberScore;
+  /** This deal's auction record — the permanent record (spec §6). */
+  readonly auction: AuctionRecord | null;
   readonly contract: Contract | null;
   readonly rubberWinner: Side | null;
   readonly southHand: readonly Card[];
   readonly dummy: { seat: Seat; cards: readonly Card[] } | null;
   /** North, East, West — South rides in `southHand`. */
   readonly hands: readonly PublicHand[];
-  /** The human's legal cards; empty unless it is the human's turn. */
+  /** The human's legal cards; empty unless it is the human's turn to play. */
   readonly legal: readonly Card[];
+  /** The human's legal calls; empty unless it is South's turn to call. */
+  readonly legalCalls: readonly Call[];
   /** Which hand the human plays from now: own, or dummy when declaring. */
   readonly legalHand: Seat | null;
+  /** Reopen the auction record during play (top-bar icon). */
+  readonly auctionOpen: boolean;
   /** The trick the center shows: the open one, or the last completed. */
   readonly trick: PlayRecord | null;
   readonly trickNumber: number;
@@ -84,8 +92,12 @@ export interface TableState {
 
   /** Start a fresh rubber; `seed` is random when omitted. */
   init(seed?: string): void;
+  /** Submit the human's call during the auction. */
+  call(call: Call): void;
   /** Submit the human's card (own hand or controlled dummy). */
   playCard(card: Card): void;
+  /** Toggle the auction-record review overlay during play. */
+  toggleAuction(): void;
 }
 
 let rubber: Rubber | null = null;
@@ -126,13 +138,10 @@ export const useTable = create<TableState>()((set, get) => {
         });
   }
 
-  /** ⑥: the whole auction is AI-driven (the bidding box is step ⑦). */
+  /** ⑦: the driver acts for AI seats; South speaks and plays for itself. */
   function shouldAutoAct(status: StepResult): boolean {
     if (status.phase === "complete" || status.actor === null) {
       return false;
-    }
-    if (status.phase === "auction") {
-      return true;
     }
     return controllerOf(status.actor, status) !== HUMAN;
   }
@@ -152,7 +161,9 @@ export const useTable = create<TableState>()((set, get) => {
       return `Deal ${status.deal}.`;
     }
     if (status.phase === "auction") {
-      return `Deal ${status.deal} — ${SEAT_NAME[status.dealer]} dealing, ${SEAT_NAME[actor]} to bid.`;
+      return actor === HUMAN
+        ? `Deal ${status.deal} — your turn to bid.`
+        : `Deal ${status.deal} — ${SEAT_NAME[status.dealer]} dealing, ${SEAT_NAME[actor]} to bid.`;
     }
     if (humanToPlay) {
       return actor === HUMAN
@@ -171,6 +182,7 @@ export const useTable = create<TableState>()((set, get) => {
     const status = r.status();
     const view = r.view(HUMAN);
     const winner = r.scoresheet().rubberWinner;
+    const auction = view.auction[view.auction.length - 1] ?? null;
 
     const playedBy: Record<Seat, number> = { N: 0, E: 0, S: 0, W: 0 };
     for (const trick of view.play) {
@@ -191,11 +203,18 @@ export const useTable = create<TableState>()((set, get) => {
       status.phase === "play" &&
       status.actor !== null &&
       controllerOf(status.actor, status) === HUMAN;
+    const actions = r.legalActions();
     const legal: Card[] = humanToPlay
-      ? r
-          .legalActions()
-          .flatMap((action) => (action.type === "play" ? [action.card] : []))
+      ? actions.flatMap((action) =>
+          action.type === "play" ? [action.card] : [],
+        )
       : [];
+    const legalCalls: Call[] =
+      status.phase === "auction" && status.actor === HUMAN
+        ? actions.flatMap((action) =>
+            action.type === "call" ? [action.call] : [],
+          )
+        : [];
 
     const records = view.play;
     const open = records[records.length - 1];
@@ -210,6 +229,7 @@ export const useTable = create<TableState>()((set, get) => {
       dealer: status.dealer,
       actor: status.actor,
       score: view.score,
+      auction,
       contract: status.contract,
       rubberWinner: winner,
       southHand: [...view.hand],
@@ -217,7 +237,14 @@ export const useTable = create<TableState>()((set, get) => {
         dummy === null ? null : { seat: dummy.seat, cards: [...dummy.hand] },
       hands,
       legal,
+      legalCalls,
       legalHand: humanToPlay ? status.actor : null,
+      // A fresh deal shows its live auction in the center; any review
+      // overlay from the previous deal clears automatically.
+      auctionOpen:
+        status.deal !== get().deal || status.phase === "auction"
+          ? false
+          : get().auctionOpen,
       trick,
       trickNumber,
       trickLive: openLive,
@@ -257,13 +284,16 @@ export const useTable = create<TableState>()((set, get) => {
       gamesWon: { NS: 0, EW: 0 },
       vulnerable: { NS: false, EW: false },
     },
+    auction: null,
     contract: null,
     rubberWinner: null,
     southHand: [],
     dummy: null,
     hands: INITIAL_HANDS,
     legal: [],
+    legalCalls: [],
     legalHand: null,
+    auctionOpen: false,
     trick: null,
     trickNumber: 0,
     trickLive: false,
@@ -275,7 +305,7 @@ export const useTable = create<TableState>()((set, get) => {
       rubber = createRubber(seed ?? seedSource());
       driver = createAutoDriver({
         rubber,
-        human: null,
+        human: HUMAN,
         brains: createBrain({ name: "SAYC basic", level: "basic" }),
       });
       sync();
@@ -283,6 +313,31 @@ export const useTable = create<TableState>()((set, get) => {
       if (paceMs >= 0) {
         void pump();
       }
+    },
+
+    call(call: Call): void {
+      const r = rubber;
+      if (r === null) {
+        return;
+      }
+      const status = r.status();
+      if (
+        status.phase !== "auction" ||
+        status.actor !== HUMAN ||
+        !get().legalCalls.some((legal) => callEquals(legal, call))
+      ) {
+        return;
+      }
+      r.step({ type: "call", call });
+      sync();
+      void pump();
+    },
+
+    toggleAuction(): void {
+      if (get().phase !== "play" || get().auction === null) {
+        return;
+      }
+      set((state) => ({ auctionOpen: !state.auctionOpen }));
     },
 
     playCard(card: Card): void {
@@ -308,3 +363,13 @@ export const useTable = create<TableState>()((set, get) => {
     },
   };
 });
+
+function callEquals(a: Call, b: Call): boolean {
+  if (a.type !== b.type) {
+    return false;
+  }
+  if (a.type === "bid" && b.type === "bid") {
+    return a.level === b.level && a.strain === b.strain;
+  }
+  return true;
+}

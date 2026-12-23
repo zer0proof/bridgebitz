@@ -9,23 +9,9 @@ import {
 } from "@bridgebitz/engine";
 import { beforeEach, describe, expect, it } from "vitest";
 import { setPacing, useTable } from "./store";
+import { bidToPlay, chooseSouthCall, settle } from "./test-helpers";
 
 const CARDS_PER_HAND = DECK_SIZE / 4;
-
-/** One macrotask: enough for a zero-paced (microtask) pump to finish. */
-async function tick(): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, 0));
-}
-
-async function settle(): Promise<void> {
-  for (let attempt = 0; attempt < 50; attempt++) {
-    await tick();
-    if (!useTable.getState().pumping) {
-      return;
-    }
-  }
-  throw new Error("the AutoDriver never settled");
-}
 
 function playedBySeat(plays: readonly PlayedCard[]): Record<Seat, number> {
   const counts: Record<Seat, number> = { N: 0, E: 0, S: 0, W: 0 };
@@ -38,17 +24,17 @@ function playedBySeat(plays: readonly PlayedCard[]): Record<Seat, number> {
 /**
  * Drive a reference engine over the same seed to the store's stopping
  * point (the first card the human controls), so the store's public
- * projection can be held against the engine's own view.
+ * projection can be held against the engine's own view. South's calls
+ * follow the same deterministic `chooseSouthCall` as the store tests.
  */
 function referenceAtFirstHumanTurn(seed: string) {
   const rubber = createRubber(seed);
   const driver = createAutoDriver({
     rubber,
-    human: null,
+    human: "S",
     brains: createBrain({ name: "SAYC basic", level: "basic" }),
   });
-  // The store pump's stop rule, verbatim: the auction is fully driven;
-  // in card play the driver stops when the human controls the actor.
+  let bidDeal = -1;
   for (let guard = 0; guard < 10_000; guard++) {
     const current = rubber.status();
     const humanTurn =
@@ -58,23 +44,49 @@ function referenceAtFirstHumanTurn(seed: string) {
     if (current.phase === "complete" || current.actor === null || humanTurn) {
       break;
     }
-    driver.tick();
+    if (current.phase === "auction" && current.actor === "S") {
+      const legalCalls = rubber
+        .legalActions()
+        .flatMap((action) => (action.type === "call" ? [action.call] : []));
+      const call = chooseSouthCall(legalCalls, bidDeal === current.deal);
+      bidDeal = current.deal;
+      if (call !== undefined) {
+        rubber.step({ type: "call", call });
+      } else {
+        driver.tick();
+      }
+    } else {
+      driver.tick();
+    }
   }
   return rubber;
 }
 
-describe("table store (v1 step ⑥)", () => {
+describe("table store (v1 steps ⑥–⑦)", () => {
   beforeEach(() => {
     setPacing(0);
   });
 
-  it("AutoDrives the auction to a contract and stops at the human's turn", async () => {
+  it("hands the auction to South, then stops at the human's turn to play", async () => {
     useTable.getState().init("auction-seed");
     await settle();
+    const opening = useTable.getState();
+    expect(opening.phase).toBe("auction");
+    expect(opening.actor).toBe("S");
+    expect(opening.legalCalls.length).toBeGreaterThan(0);
+    expect(opening.legal).toEqual([]);
+    expect(opening.auction?.calls).toEqual([]);
+
+    await bidToPlay();
     const state = useTable.getState();
     expect(state.phase).toBe("play");
     expect(state.contract).not.toBeNull();
     expect(state.deal).toBe(1);
+    expect(state.legalCalls).toEqual([]);
+    expect(state.auction?.calls.length).toBeGreaterThan(0);
+    expect(
+      state.auction?.calls.some((call) => call.explanation !== undefined),
+    ).toBe(true);
     expect(state.southHand).toHaveLength(CARDS_PER_HAND);
     // The pump stops for the human — either their own turn or, when the
     // human declares, having waited through the opening lead.
@@ -88,13 +100,16 @@ describe("table store (v1 step ⑥)", () => {
 
   it("projects the public view: hidden hands never leave the engine", async () => {
     useTable.getState().init("projection-seed");
-    await settle();
+    await bidToPlay();
     const state = useTable.getState();
     const rubber = referenceAtFirstHumanTurn("projection-seed");
     const view = rubber.view("S");
     const played = playedBySeat(view.play.flatMap((trick) => trick.plays));
 
     expect([...state.southHand]).toEqual(view.hand);
+    expect(state.auction?.calls).toEqual(
+      view.auction[view.auction.length - 1]?.calls,
+    );
     for (const hand of state.hands) {
       if (state.dummy?.seat === hand.seat) {
         expect([...hand.cards]).toEqual(view.dummy?.hand ?? []);
@@ -112,10 +127,41 @@ describe("table store (v1 step ⑥)", () => {
     }
   });
 
+  it("ignores calls outside South's legal set", async () => {
+    useTable.getState().init("illegal-call-seed");
+    await settle();
+    const before = useTable.getState();
+    const illegal = { type: "bid" as const, level: 1, strain: "♣" as const };
+    if (
+      before.legalCalls.some(
+        (call) =>
+          call.type === "bid" && call.level === 1 && call.strain === "♣",
+      )
+    ) {
+      return; // 1♣ happens to be legal this turn
+    }
+    before.call(illegal);
+    const after = useTable.getState();
+    expect(after.phase).toBe("auction");
+    expect(after.actor).toBe("S");
+    expect([...after.legalCalls]).toEqual([...before.legalCalls]);
+  });
+
+  it("opens and closes the auction record during play", async () => {
+    useTable.getState().init("review-seed");
+    await bidToPlay();
+    expect(useTable.getState().auctionOpen).toBe(false);
+    useTable.getState().toggleAuction();
+    expect(useTable.getState().auctionOpen).toBe(true);
+    useTable.getState().toggleAuction();
+    expect(useTable.getState().auctionOpen).toBe(false);
+  });
+
   it("plays a full deal end to end: the engine folds it in and deals on", async () => {
     useTable.getState().init("full-deal-seed");
     let guard = 0;
     while (guard++ < 1000) {
+      await bidToPlay();
       await settle();
       const state = useTable.getState();
       if (state.deal > 1 || state.phase === "complete") {
@@ -139,6 +185,7 @@ describe("table store (v1 step ⑥)", () => {
 
   it("ignores cards outside the legal set", async () => {
     useTable.getState().init("illegal-seed");
+    await bidToPlay();
     await settle();
     const before = useTable.getState();
     if (before.legal.length === 0) {
@@ -161,7 +208,7 @@ describe("table store (v1 step ⑥)", () => {
 
   it("is deterministic per seed across inits", async () => {
     useTable.getState().init("determinism-seed");
-    await settle();
+    await bidToPlay();
     const first = useTable.getState();
     const snapshot = {
       contract: first.contract,
@@ -171,7 +218,7 @@ describe("table store (v1 step ⑥)", () => {
     };
 
     useTable.getState().init("determinism-seed");
-    await settle();
+    await bidToPlay();
     const second = useTable.getState();
     expect(second.contract).toEqual(snapshot.contract);
     expect(second.dealer).toBe(snapshot.dealer);

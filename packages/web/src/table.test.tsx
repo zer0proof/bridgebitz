@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import App from "./App";
 import { cardName } from "./labels";
 import { setPacing, setSeedSource, useTable } from "./store";
+import { bidToPlay } from "./test-helpers";
 
 const CARD_NAME = /of (clubs|diamonds|hearts|spades)/;
 
@@ -14,9 +15,7 @@ beforeEach(() => {
 describe("the table (v1 step ⑥)", () => {
   it("renders the frame, the felt, and the four seats", async () => {
     render(<App />);
-    await waitFor(() => {
-      expect(useTable.getState().phase).toBe("play");
-    });
+    await bidToPlay();
     for (const seat of ["North", "East", "South", "West"]) {
       expect(screen.getByText(seat)).toBeDefined();
     }
@@ -27,6 +26,7 @@ describe("the table (v1 step ⑥)", () => {
 
   it("shows South face up, everyone else as card backs, dummy when revealed", async () => {
     render(<App />);
+    await bidToPlay();
     await waitFor(() => {
       expect(useTable.getState().legal.length).toBeGreaterThan(0);
     });
@@ -61,6 +61,7 @@ describe("the table (v1 step ⑥)", () => {
 
   it("highlights the acting hand's legal cards and dims the rest", async () => {
     render(<App />);
+    await bidToPlay();
     // Advance until the acting hand also holds cards it may not play
     // (a follow-suit moment), so dimming is observable.
     let guard = 0;
@@ -98,6 +99,7 @@ describe("the table (v1 step ⑥)", () => {
 
   it("plays a full deal end to end with the AutoDriver-driven AI seats", async () => {
     render(<App />);
+    await bidToPlay();
     let guard = 0;
     while (guard++ < 400) {
       const state = useTable.getState();
