@@ -21,15 +21,14 @@
  * untouched, partscores persisting toward the next game.
  */
 
+import type { Action, LegalAction } from "./action";
 import {
-  type Action,
   type AuctionRecord,
   type AuctionState,
   applyCall,
   type Call,
   type Contract,
   createAuction,
-  type LegalAction,
   legalCalls,
 } from "./auction";
 import {
@@ -40,6 +39,7 @@ import {
   type Seat,
   sortHand,
 } from "./cards";
+import type { PlayRecord } from "./play";
 import { createRng, type RngSeed } from "./rng";
 import {
   createScoresheet,
@@ -69,12 +69,6 @@ export interface RubberScore {
   readonly gamesWon: { readonly NS: number; readonly EW: number };
   /** Derived, never stored: vulnerable ⇔ gamesWon ≥ 1 (ADR-0001). */
   readonly vulnerable: { readonly NS: boolean; readonly EW: boolean };
-}
-
-/** One played card; card play lands at v1 step ④. */
-export interface PlayRecord {
-  readonly seat: Seat;
-  readonly card: Card;
 }
 
 /** The only information a brain ever receives (spec §2). */

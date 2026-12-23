@@ -12,8 +12,14 @@
  * ④) and brains (step ⑤) extend this surface in later PRs.
  */
 
+export type {
+  Action,
+  CallInput,
+  LegalAction,
+  PlayAction,
+  PlayInput,
+} from "./action";
 export {
-  type Action,
   type AuctionRecord,
   applyCall,
   bid,
@@ -23,7 +29,6 @@ export {
   createAuction,
   DOUBLE,
   type Doubling,
-  type LegalAction,
   legalCalls,
   PASS,
   REDOUBLE,
@@ -48,12 +53,21 @@ export {
   sideOf,
   sortHand,
 } from "./cards";
+export {
+  applyPlay,
+  createPlay,
+  legalCards,
+  type PlayedCard,
+  type PlayRecord,
+  type PlayState,
+  TRICKS_PER_DEAL,
+  tricksWonBy,
+} from "./play";
 export { createRng, type RngSeed } from "./rng";
 export {
   createRubber,
   IllegalActionError,
   type Phase,
-  type PlayRecord,
   type Rubber,
   RubberEngine,
   type RubberScore,

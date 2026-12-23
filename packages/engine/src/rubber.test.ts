@@ -123,9 +123,11 @@ describe("dealer rotation and pass-outs (ADR-0001)", () => {
     expect(status.contract).toBeNull();
     expect(status.actor).toBe(status.dealer);
     expect(rubber.log()).toHaveLength(4);
-    expect(rubber.log().every((entry) => entry.call.type === "pass")).toBe(
-      true,
-    );
+    expect(
+      rubber
+        .log()
+        .every((entry) => entry.kind === "call" && entry.call.type === "pass"),
+    ).toBe(true);
     // Fresh cards: the new dealer's hand differs from their deal-1 hand.
     expect(rubber.view(status.dealer).hand).not.toEqual(hand1);
 
@@ -158,8 +160,12 @@ describe("step validation", () => {
     submitInTurn(rubber, [{ type: "bid", level: 1, strain: "♣" }]);
     const log = rubber.log();
     expect(log).toHaveLength(1);
-    expect(log[0]?.seat).toBe(dealer);
-    expect(log[0]?.call).toEqual({ type: "bid", level: 1, strain: "♣" });
+    const first = log[0];
+    expect(first?.kind).toBe("call");
+    expect(first?.seat).toBe(dealer);
+    if (first?.kind === "call") {
+      expect(first.call).toEqual({ type: "bid", level: 1, strain: "♣" });
+    }
   });
 
   it("rejects a bid at or below the last bid", () => {

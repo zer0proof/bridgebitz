@@ -60,21 +60,11 @@ export interface CallAction {
   readonly explanation?: string;
 }
 
-/** The log records every action; play actions join at v1 step ④. */
-export type Action = CallAction;
-
 /** One deal's auction as public state: dealer, vulnerability, calls. */
 export interface AuctionRecord {
   readonly dealer: Seat;
   readonly vulnerability: { readonly NS: boolean; readonly EW: boolean };
   readonly calls: readonly CallAction[];
-}
-
-/** What `step` accepts and what `view(seat).legal` projects. */
-export interface LegalAction {
-  readonly type: "call";
-  readonly call: Call;
-  readonly explanation?: string;
 }
 
 export interface Contract {
