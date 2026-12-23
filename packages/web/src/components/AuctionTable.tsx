@@ -2,14 +2,20 @@
  * The auction table (spec §6, ADR-0002 item 5): a real scoresheet-style
  * `<table>` centered on the felt while the auction is live, hidden once
  * play begins and reopenable from the top-bar icon for review. N/E/S/W
- * column labels keep every call under the seat that made it; AI
- * explanations are surfaced as focusable text in the call's cell.
+ * column labels keep every call under the seat that made it; cells show
+ * only the bid symbol, with AI explanations on hover (`title`) and as
+ * focusable screen-reader text (§7.5). The table starts with a fixed
+ * number of empty rows so its size stays put in ordinary auctions,
+ * growing only when an auction runs past that many rounds.
  */
 
 import { type CallAction, SEATS, type Seat, seatAt } from "@bridgebitz/engine";
 import { SEAT_NAME, SIDE_NAME } from "../labels";
 import { useTable } from "../store";
 import { CallLabel } from "./CallLabel";
+
+/** Rounds shown from the first call; longer auctions append rows. */
+const BASE_ROWS = 7;
 
 type Cell = CallAction | undefined;
 
@@ -44,7 +50,12 @@ export function AuctionTable() {
   if (!visible) {
     return null;
   }
-  const rows = callRows(auction.calls, auction.dealer);
+  const callsByRow = callRows(auction.calls, auction.dealer);
+  const rowCount = Math.max(BASE_ROWS, callsByRow.length);
+  const displayRows = Array.from({ length: rowCount }, (_, round) => ({
+    round,
+    cells: callsByRow[round] ?? {},
+  }));
   const vulnerable = auction.vulnerability;
   const vulText =
     vulnerable.NS && vulnerable.EW
@@ -85,17 +96,17 @@ export function AuctionTable() {
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, index) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: auction rows are append-only; position is their identity
-            <tr key={index}>
+          {displayRows.map(({ round, cells }) => (
+            <tr key={round}>
               <th scope="row" className="round-col">
-                {index + 1}
+                {round + 1}
               </th>
               {SEATS.map((seat) => {
-                const entry = row[seat];
+                const entry = cells[seat];
                 return (
                   <td
                     key={seat}
+                    title={entry?.explanation}
                     className={
                       entry === undefined
                         ? ""
@@ -107,24 +118,20 @@ export function AuctionTable() {
                         ·
                       </span>
                     ) : (
-                      <div className="call-entry">
-                        <div className="call-value">
-                          <CallLabel call={entry.call} />
-                          <span className="sr-only">
-                            {` by ${SEAT_NAME[entry.seat]}`}
-                          </span>
-                        </div>
+                      <span
+                        className="call-entry"
+                        tabIndex={entry.explanation === undefined ? -1 : 0}
+                      >
+                        <CallLabel call={entry.call} />
+                        <span className="sr-only">
+                          {` by ${SEAT_NAME[entry.seat]}`}
+                        </span>
                         {entry.explanation === undefined ? null : (
-                          <span
-                            className="call-explanation"
-                            // biome-ignore lint/a11y/noNoninteractiveTabindex: ADR-0002 §7.5 requires AI bid explanations to be focusable text
-                            tabIndex={0}
-                            title={entry.explanation}
-                          >
+                          <span className="call-explanation sr-only">
                             {entry.explanation}
                           </span>
                         )}
-                      </div>
+                      </span>
                     )}
                   </td>
                 );

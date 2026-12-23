@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import App from "./App";
+import { AuctionTable } from "./components/AuctionTable";
 import { STRAIN_NAME } from "./labels";
 import { setPacing, setSeedSource, useTable } from "./store";
 import { bidToPlay, chooseSouthCall, settle } from "./test-helpers";
@@ -87,22 +88,63 @@ describe("auction table and bidding box (v1 step ⑦)", () => {
       ).toBeDefined();
     }
 
-    const explanations = Array.from(
-      table.querySelectorAll<HTMLElement>(".call-explanation"),
-    );
-    expect(explanations.length).toBeGreaterThan(0);
-    for (const explanation of explanations) {
-      expect(explanation.tabIndex).toBe(0);
-      expect(explanation.textContent?.length ?? 0).toBeGreaterThan(0);
-      explanation.focus();
-      expect(document.activeElement).toBe(explanation);
+    // The table opens with a fixed seven rounds, so ordinary auctions
+    // never resize it; each cell shows only the bid symbol.
+    expect(within(table).getAllByRole("row")).toHaveLength(8);
+    for (let round = 1; round <= 7; round++) {
+      expect(
+        within(table).getByRole("rowheader", { name: String(round) }),
+      ).toBeDefined();
     }
-    // Every AI call's explanation surfaces in the table.
+    const entries = Array.from(
+      table.querySelectorAll<HTMLElement>(".call-entry"),
+    );
+    expect(entries.length).toBeGreaterThan(0);
+    for (const entry of entries) {
+      expect(entry.querySelector(".call-symbol")).not.toBeNull();
+      const explanation = entry.querySelector(".call-explanation");
+      if (explanation !== null) {
+        expect(explanation.classList.contains("sr-only")).toBe(true);
+        expect(entry.closest("td")?.getAttribute("title")).toBe(
+          explanation.textContent,
+        );
+        expect(entry.tabIndex).toBe(0);
+        entry.focus();
+        expect(document.activeElement).toBe(entry);
+      }
+    }
+    // Every AI call's explanation is on hover (`title`) and focusable text.
     for (const call of useTable.getState().auction?.calls ?? []) {
       if (call.explanation !== undefined) {
         expect(table.textContent).toContain(call.explanation);
+        expect(
+          Array.from(table.querySelectorAll("[title]")).some(
+            (node) => node.getAttribute("title") === call.explanation,
+          ),
+        ).toBe(true);
       }
     }
+  });
+
+  it("grows past the fixed seven rounds only when an auction needs more", () => {
+    useTable.setState({
+      phase: "auction",
+      actor: "S",
+      auctionOpen: false,
+      auction: {
+        dealer: "N",
+        vulnerability: { NS: false, EW: false },
+        calls: Array.from({ length: 30 }, (_, index) => ({
+          kind: "call" as const,
+          seat: (["N", "E", "S", "W"] as const)[index % 4] ?? "N",
+          call: { type: "pass" as const },
+        })),
+      },
+    });
+    render(<AuctionTable />);
+    expect(within(screen.getByRole("table")).getAllByRole("row")).toHaveLength(
+      9,
+    );
   });
 
   it("hides the auction and bidding box at play, and reopens the record from the top bar", async () => {

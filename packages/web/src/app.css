@@ -496,7 +496,7 @@ button.card.playable {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: min(620px, calc(100% - 300px));
+  width: min(440px, calc(100% - 300px));
   max-height: calc(100% - 270px);
   overflow: auto;
   background: rgba(9, 22, 16, 0.94);
@@ -527,9 +527,9 @@ button.card.playable {
 .auction-table th,
 .auction-table td {
   border: 1px solid rgba(255, 255, 255, 0.14);
-  padding: 4px 5px;
+  padding: 3px 6px;
   text-align: center;
-  vertical-align: top;
+  vertical-align: middle;
 }
 
 .auction-table thead th {
@@ -555,10 +555,15 @@ button.card.playable {
 }
 
 .call-entry {
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
   align-items: center;
-  gap: 2px;
+  justify-content: center;
+  border-radius: 3px;
+}
+
+.call-entry:focus-visible {
+  outline: 2px solid #f0b429;
+  outline-offset: 1px;
 }
 
 .call-symbol {
@@ -583,19 +588,6 @@ button.card.playable {
 
 .call-nt {
   font-size: 11px;
-}
-
-.call-explanation {
-  font-size: 10px;
-  line-height: 1.25;
-  color: #c4d9cc;
-  overflow-wrap: anywhere;
-  border-radius: 3px;
-}
-
-.call-explanation:focus-visible {
-  outline: 2px solid #f0b429;
-  outline-offset: 1px;
 }
 
 /* --- bottom two-step bidding box (spec §6, ADR-0002 item 2) --- */
