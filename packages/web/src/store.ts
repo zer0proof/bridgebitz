@@ -1,5 +1,5 @@
 /**
- * The table store (spec §2: UI state) — v1 step ⑥, ticket #14.
+ * The table store (spec §2: UI state) — v1 steps ⑥–⑧.
  *
  * The engine is the source of truth; this store is a projection plus
  * small view state. The engine and its AutoDriver live outside the
@@ -15,6 +15,14 @@
  * the driver stops whenever the human controls the actor — during the
  * auction that is South's own turn to call, and during play it includes
  * the dummy's cards when South is declaring (`controllerOf`).
+ *
+ * **The deal-end gate (step ⑧).** The engine folds a finished deal in
+ * and immediately deals the next; the store holds that transition as
+ * `dealEnd` and the pump freezes until the human acknowledges it in the
+ * score modal (spec §6: the deal's full result, acknowledged before the
+ * next deal). On rubber completion the same gate carries the rubber
+ * result, the tally appends (ADR-0001), and `newRubber` starts fresh.
+ * Abandoning discards the rubber with no unfinished-rubber bonuses.
  *
  * **Pacing.** AI actions are spaced a few hundred milliseconds apart so
  * the positional trick display stays legible (the one minimal card-play
@@ -34,22 +42,38 @@ import {
   createAutoDriver,
   createBrain,
   createRubber,
+  createScoresheet,
   DECK_SIZE,
   type Phase,
   type PlayRecord,
   type Rubber,
   type RubberScore,
+  type Scoresheet,
   type Seat,
   type Side,
   type StepResult,
 } from "@bridgebitz/engine";
 import { create } from "zustand";
 import { SEAT_NAME, SIDE_NAME } from "./labels";
+import { appendTally, readTally, sheetTotals, type TallyEntry } from "./tally";
 
 /** The human always sits South (spec §0). */
 export const HUMAN: Seat = "S";
 
 const CARDS_PER_HAND = DECK_SIZE / 4;
+
+/**
+ * What the deal-end interstitial shows (step ⑧): the just-finished
+ * deal, its contract (null when passed out), captured from the store's
+ * pre-transition state at the instant the engine moves on. The score
+ * entries themselves are read from the structured scoresheet, which
+ * tags every entry with its deal.
+ */
+export interface DealEnd {
+  readonly deal: number;
+  readonly contract: Contract | null;
+  readonly passedOut: boolean;
+}
 
 /** One opponent's public hand: face-up cards, or backs while hidden. */
 export interface PublicHand {
@@ -66,6 +90,8 @@ export interface TableState {
   readonly dealer: Seat;
   readonly actor: Seat | null;
   readonly score: RubberScore;
+  /** The structured scoresheet (spec §4) — rendered as-is, never re-derived. */
+  readonly sheet: Scoresheet;
   /** This deal's auction record — the permanent record (spec §6). */
   readonly auction: AuctionRecord | null;
   readonly contract: Contract | null;
@@ -82,6 +108,16 @@ export interface TableState {
   readonly legalHand: Seat | null;
   /** Reopen the auction record during play (top-bar icon). */
   readonly auctionOpen: boolean;
+  /** Open the score modal (top-bar icon). */
+  readonly scoreOpen: boolean;
+  /**
+   * The just-finished deal, awaiting acknowledgment (step ⑧). Non-null
+   * from the moment the engine moves on until the human acknowledges
+   * the result; the pump and the human's actions wait behind it.
+   */
+  readonly dealEnd: DealEnd | null;
+  /** Completed rubbers so far (ADR-0001 localStorage tally). */
+  readonly tally: readonly TallyEntry[];
   /** The trick the center shows: the open one, or the last completed. */
   readonly trick: PlayRecord | null;
   readonly trickNumber: number;
@@ -98,6 +134,14 @@ export interface TableState {
   playCard(card: Card): void;
   /** Toggle the auction-record review overlay during play. */
   toggleAuction(): void;
+  /** Toggle the score modal (top-bar icon). */
+  toggleScore(): void;
+  /** Acknowledge the deal-end interstitial; the next deal then proceeds. */
+  acknowledgeDeal(): void;
+  /** After a completed rubber: fresh seed, redrawn dealer, reset sheet. */
+  newRubber(): void;
+  /** Discard the rubber — no unfinished-rubber bonuses (ADR-0001). */
+  abandonRubber(): void;
 }
 
 let rubber: Rubber | null = null;
@@ -179,10 +223,39 @@ export const useTable = create<TableState>()((set, get) => {
     if (r === null) {
       return;
     }
+    const prev = get();
     const status = r.status();
     const view = r.view(HUMAN);
-    const winner = r.scoresheet().rubberWinner;
+    const sheet = r.scoresheet();
+    const winner = sheet.rubberWinner;
     const auction = view.auction[view.auction.length - 1] ?? null;
+
+    // Step ⑧: catch the instant the engine moves past a finished deal
+    // (or completes the rubber) and hold it as the unacknowledged
+    // `dealEnd`, from the store's own pre-transition state. The pump
+    // and the human's actions wait behind it until acknowledged.
+    let dealEnd = prev.dealEnd;
+    let tally = prev.tally;
+    if (prev.phase !== "complete" && status.phase === "complete") {
+      dealEnd = {
+        deal: prev.deal,
+        contract: prev.contract,
+        passedOut: false,
+      };
+      const totals = sheetTotals(sheet);
+      appendTally({
+        winner: winner ?? "NS",
+        ns: totals.NS,
+        ew: totals.EW,
+      });
+      tally = readTally();
+    } else if (status.deal > prev.deal) {
+      dealEnd = {
+        deal: prev.deal,
+        contract: prev.contract,
+        passedOut: prev.phase === "auction",
+      };
+    }
 
     const playedBy: Record<Seat, number> = { N: 0, E: 0, S: 0, W: 0 };
     for (const trick of view.play) {
@@ -196,7 +269,14 @@ export const useTable = create<TableState>()((set, get) => {
       if (dummy !== null && dummy.seat === seat) {
         return { seat, cards: [...dummy.hand], backs: 0 };
       }
-      return { seat, cards: [], backs: CARDS_PER_HAND - playedBy[seat] };
+      return {
+        seat,
+        cards: [],
+        backs:
+          status.phase === "complete"
+            ? 0 // the rubber is over: the hands were thrown in
+            : CARDS_PER_HAND - playedBy[seat],
+      };
     });
 
     const humanToPlay =
@@ -229,6 +309,9 @@ export const useTable = create<TableState>()((set, get) => {
       dealer: status.dealer,
       actor: status.actor,
       score: view.score,
+      sheet,
+      dealEnd,
+      tally,
       auction,
       contract: status.contract,
       rubberWinner: winner,
@@ -260,6 +343,11 @@ export const useTable = create<TableState>()((set, get) => {
       if (myRun !== runId) {
         return;
       }
+      // Step ⑧: nothing moves past a finished deal until it is
+      // acknowledged — not the AI seats, not the human.
+      if (get().dealEnd !== null) {
+        break;
+      }
       const r = rubber;
       const status = r?.status();
       if (r === undefined || status === undefined || !shouldAutoAct(status)) {
@@ -267,6 +355,9 @@ export const useTable = create<TableState>()((set, get) => {
       }
       driver?.tick();
       sync();
+      if (get().dealEnd !== null) {
+        break; // that tick finished the deal
+      }
       await wait(paceMs);
     }
     if (myRun !== runId) {
@@ -284,6 +375,7 @@ export const useTable = create<TableState>()((set, get) => {
       gamesWon: { NS: 0, EW: 0 },
       vulnerable: { NS: false, EW: false },
     },
+    sheet: createScoresheet(),
     auction: null,
     contract: null,
     rubberWinner: null,
@@ -294,6 +386,9 @@ export const useTable = create<TableState>()((set, get) => {
     legalCalls: [],
     legalHand: null,
     auctionOpen: false,
+    scoreOpen: false,
+    dealEnd: null,
+    tally: [],
     trick: null,
     trickNumber: 0,
     trickLive: false,
@@ -308,6 +403,9 @@ export const useTable = create<TableState>()((set, get) => {
         human: HUMAN,
         brains: createBrain({ name: "SAYC basic", level: "basic" }),
       });
+      // A fresh rubber clears the view state *before* syncing, so the
+      // old rubber's final state can never read as a deal transition.
+      set({ dealEnd: null, scoreOpen: false, tally: readTally() });
       sync();
       set({ pumping: false });
       if (paceMs >= 0) {
@@ -319,6 +417,9 @@ export const useTable = create<TableState>()((set, get) => {
       const r = rubber;
       if (r === null) {
         return;
+      }
+      if (get().dealEnd !== null) {
+        return; // the finished deal must be acknowledged first
       }
       const status = r.status();
       if (
@@ -340,10 +441,35 @@ export const useTable = create<TableState>()((set, get) => {
       set((state) => ({ auctionOpen: !state.auctionOpen }));
     },
 
+    toggleScore(): void {
+      set((state) => ({ scoreOpen: !state.scoreOpen }));
+    },
+
+    acknowledgeDeal(): void {
+      if (get().dealEnd === null) {
+        return;
+      }
+      set({ dealEnd: null, scoreOpen: false });
+      if (get().phase !== "complete") {
+        void pump();
+      }
+    },
+
+    newRubber(): void {
+      get().init();
+    },
+
+    abandonRubber(): void {
+      get().init();
+    },
+
     playCard(card: Card): void {
       const r = rubber;
       if (r === null) {
         return;
+      }
+      if (get().dealEnd !== null) {
+        return; // the finished deal must be acknowledged first
       }
       const status = r.status();
       if (

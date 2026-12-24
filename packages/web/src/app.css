@@ -1,10 +1,11 @@
 /*
- * The locked hybrid (spec §6): prototype C's dark frame around
- * prototype A's felt core — modernized per #24 review: no wood rim,
- * soft depth instead. One fixed green, validated to WCAG AA against
- * everything drawn on it (ADR-0002 item 6): near-white text (#f2f0e6)
- * on the lightest felt (#2e6e4e) is 5.3:1; the amber highlight
- * (#f0b429) against it is 3.3:1 for non-text indicators.
+ * The locked hybrid (spec §6), wearing the refined modern look locked on
+ * #25 (variant B + A/C's inlaid felt border): near-invisible dark chrome
+ * (#101922 rails, tiny uppercase seat labels) around a flat felt. One
+ * fixed green, validated to WCAG AA against everything drawn on it
+ * (ADR-0002 item 6): near-white text (#f2f0e6) on #1c5b45 is 6.98:1;
+ * the amber highlight (#f0b429) against it is 4.28:1 for non-text
+ * indicators.
  *
  * Every seat uses the SAME hand shape: one card size, straight,
  * organized, overlapping; only the face differs (own hand and the
@@ -26,7 +27,7 @@ body,
 }
 
 body {
-  background: radial-gradient(1100px 700px at 50% 12%, #14202b, #0d1117 72%);
+  background: radial-gradient(900px 600px at 50% 10%, #15222b, #0d141b 72%);
   color: #e6edf3;
   font-family: system-ui, "Segoe UI", sans-serif;
 }
@@ -65,8 +66,8 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  background: #161c26;
-  border-bottom: 1px solid #2b3442;
+  background: #101922;
+  border-bottom: 1px solid #1f2d39;
   padding: 6px 14px;
   min-height: 46px;
 }
@@ -210,18 +211,23 @@ body {
   max-height: 640px;
   min-width: 720px;
   min-height: 500px;
-  border-radius: 26px;
-  background: radial-gradient(
-    ellipse at 50% 40%,
-    #2e6e4e,
-    #1f5238 62%,
-    #173f2a
-  );
-  border: 1px solid #0c2317;
+  border-radius: 18px;
+  background: #1c5b45;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow:
-    inset 0 0 140px rgba(0, 0, 0, 0.3),
-    inset 0 2px 0 rgba(255, 255, 255, 0.06),
-    0 32px 90px rgba(0, 0, 0, 0.55);
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 26px 70px rgba(0, 0, 0, 0.42);
+}
+
+/* the thin inlaid border (from A/C, per #25) — keeps the flat modern
+   felt from feeling like an empty rectangle */
+.felt::before {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border: 1px solid rgba(232, 199, 122, 0.26);
+  border-radius: 11px;
+  pointer-events: none;
 }
 
 .seat {
@@ -256,22 +262,25 @@ body {
   transform: translateY(-50%);
 }
 
+/* Tiny uppercase seat labels (#25's near-invisible chrome): no pill,
+   no border — the felt shows through. */
 .seat-badge {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: rgba(6, 16, 11, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  padding: 3px 12px;
-  border-radius: 999px;
-  font-size: 12.5px;
-  letter-spacing: 0.05em;
-  color: #f2f0e6;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(242, 250, 245, 0.72);
+  transition:
+    color 0.15s ease,
+    text-shadow 0.15s ease;
 }
 
 .seat-badge.turn {
-  border-color: #f0b429;
-  box-shadow: 0 0 0 2px rgba(240, 180, 41, 0.35);
+  color: #ffd98a;
+  text-shadow: 0 0 14px rgba(255, 217, 138, 0.65);
 }
 
 .dealer-tag {
@@ -279,6 +288,18 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: #f0d78a;
+}
+
+/* the visible dummy cue (#25): the dummy's cards stay seat-oriented,
+   so a small tag on the seat label carries the cue instead */
+.dummy-tag {
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #f2faf5;
 }
 
 /* --- cards: one size everywhere --- */
@@ -289,12 +310,13 @@ body {
   height: 95px;
   flex: none;
   border-radius: 7% / 5%;
-  color: #16130c;
+  color: #1e3346;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.38);
   transform: rotate(var(--seat-rot, 0deg));
   transition:
     transform 0.15s ease,
-    filter 0.15s ease;
+    filter 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .face-art {
@@ -325,17 +347,34 @@ button.card.playable {
 }
 
 .card.red {
-  color: #b3121a;
+  color: #d93848;
 }
 
-.card.playable {
-  outline: 2px solid #f0b429;
-  transform: rotate(var(--seat-rot, 0deg)) translateY(-8px);
+/* Turn feedback (#25 locked). Partial legality: the legal cards lift
+   slightly with a soft amber glow — a partial outline plus shadow, not
+   a loud box. */
+.hand:not(.quiet) .card.playable {
+  outline: 1px solid rgba(240, 199, 110, 0.72);
+  outline-offset: -1px;
+  transform: rotate(var(--seat-rot, 0deg)) translateY(-5px);
+  box-shadow:
+    0 0 0 1px rgba(240, 199, 110, 0.45),
+    0 0 10px rgba(240, 199, 110, 0.22),
+    0 6px 16px rgba(0, 0, 0, 0.45);
 }
 
-/* solid dimming — a brightness shift, never translucent green */
+/* Whole hand legal (opening lead, free discard): every card is
+   playable, so no lift — the active seat's glow plus a very quiet warm
+   edge on the hand. */
+.hand.quiet .card.playable {
+  outline: 1px solid rgba(240, 199, 110, 0.42);
+  outline-offset: -1px;
+}
+
+/* slight dimming only (#25): non-legal cards stay readable while the
+   human chooses — solid brightness, never translucent green ghosts */
 .card.dimmed {
-  filter: brightness(0.78) saturate(0.75);
+  filter: brightness(0.93) saturate(0.94);
 }
 
 .card:focus-visible {
@@ -499,12 +538,12 @@ button.card.playable {
   width: min(440px, calc(100% - 300px));
   max-height: calc(100% - 270px);
   overflow: auto;
-  background: rgba(9, 22, 16, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 14px;
+  background: rgba(12, 30, 25, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
   padding: 8px 10px 10px;
-  color: #f2f0e6;
+  color: #f2faf5;
 }
 
 .auction-table {
@@ -520,7 +559,7 @@ button.card.playable {
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #f0d78a;
+  color: #ffd98a;
   padding: 0 0 6px;
 }
 
@@ -599,8 +638,8 @@ button.card.playable {
   justify-content: center;
   flex-wrap: wrap;
   gap: 10px;
-  background: #161c26;
-  border-top: 1px solid #2b3442;
+  background: #101922;
+  border-top: 1px solid #1f2d39;
   padding: 8px 12px;
   min-height: 64px;
   color: #e6edf3;
@@ -632,7 +671,7 @@ button.card.playable {
 .bid-actions {
   margin-left: 6px;
   padding-left: 10px;
-  border-left: 1px solid #2b3442;
+  border-left: 1px solid #1f2d39;
 }
 
 .bid-btn {
@@ -691,6 +730,242 @@ button.card.playable {
 
 .bid-suit.red {
   color: #ff8a8a;
+}
+
+/* --- score modal + deal-end interstitial (spec §6, step ⑧) --- */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 9, 7, 0.66);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 40;
+}
+
+.score-modal {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 60px);
+  overflow: auto;
+  background: #101922;
+  border: 1px solid #2a3b49;
+  border-radius: 12px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  padding: 14px 18px 16px;
+  color: #e6edf3;
+}
+
+.modal-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.modal-heading h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ffd98a;
+}
+
+.modal-close {
+  all: unset;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  color: #8b98a9;
+}
+
+.modal-close:hover {
+  color: #e6edf3;
+  background: #263140;
+}
+
+.modal-close:focus-visible {
+  outline: 2px solid #f0b429;
+  outline-offset: 1px;
+}
+
+.modal-close svg {
+  width: 16px;
+  height: 16px;
+}
+
+.deal-result {
+  margin: 10px 0 4px;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 217, 138, 0.28);
+  border-radius: 9px;
+  background: rgba(28, 91, 69, 0.25);
+}
+
+.deal-result .headline {
+  margin: 0 0 4px;
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #f2f0e6;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.deal-result .detail {
+  margin: 2px 0;
+  font-size: 13px;
+  color: #c4d2c9;
+}
+
+.deal-result .game-note {
+  color: #ffd98a;
+  font-weight: 700;
+}
+
+.rubber-result .headline {
+  justify-content: flex-start;
+}
+
+.scorepad {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.score-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 12.5px;
+}
+
+.score-table caption {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ffd98a;
+  padding: 0 0 4px;
+}
+
+.score-table tbody th,
+.score-table tbody td {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 3px 8px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.score-table thead th {
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  color: #f2f0e6;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.score-table tbody th[scope="row"] {
+  text-align: left;
+  font-weight: 600;
+  color: #c4d2c9;
+}
+
+.score-table tbody td {
+  font-weight: 700;
+  color: #f2f0e6;
+}
+
+.score-table .empty-cell {
+  color: rgba(230, 237, 243, 0.4);
+  font-weight: 400;
+}
+
+.deal-ref {
+  color: rgba(230, 237, 243, 0.55);
+  font-size: 11px;
+}
+
+.totals-line {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #f2f0e6;
+  text-align: right;
+}
+
+.tally-line {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: #9db1c5;
+}
+
+.modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.abandon-note {
+  margin-right: auto;
+  font-size: 12px;
+  color: #ff8a8a;
+}
+
+.btn {
+  appearance: none;
+  font: inherit;
+  display: inline-grid;
+  place-items: center;
+  min-width: 88px;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid #435063;
+  border-radius: 7px;
+  background: #222c3a;
+  color: #f2f0e6;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease;
+}
+
+.btn.subtle {
+  background: transparent;
+  color: #9db1c5;
+  border-color: #333f4f;
+}
+
+.btn.primary {
+  border-color: #f0b429;
+  background: #3a3525;
+}
+
+.btn.danger {
+  border-color: #c33c3c;
+  background: #33201f;
+}
+
+.btn:focus-visible {
+  outline: 3px solid #f0b429;
+  outline-offset: 1px;
+}
+
+.btn:not(.primary):not(.danger):hover {
+  background: #2f3e51;
+  border-color: #70859e;
 }
 
 /* the one minimal card-play motion; the standing rule (ADR-0002 §7) */
