@@ -13,7 +13,7 @@ import { axe } from "vitest-axe";
 import { toHaveNoViolations } from "vitest-axe/dist/matchers";
 import App from "./App";
 import { setPacing, setSeedSource, useTable } from "./store";
-import { bidToPlay } from "./test-helpers";
+import { bidToPlay, playDealNoAck } from "./test-helpers";
 
 declare module "vitest" {
   interface Assertion {
@@ -26,11 +26,13 @@ expect.extend({ toHaveNoViolations });
 // ADR-0002 item 9: axe-core smoke on the rendered key screens, in CI
 // from the first web ticket onward. Screens: the opening auction, the
 // live auction with explanations and the bidding box, mid-play with
-// cards on the table, and the reopened auction record.
+// cards on the table, the reopened auction record, the score modal,
+// and the deal-end interstitial.
 
 beforeEach(() => {
   document.documentElement.lang = "en";
   setSeedSource(() => "axe-seed");
+  localStorage.clear();
 });
 
 describe("axe smoke (ADR-0002)", () => {
@@ -87,6 +89,26 @@ describe("axe smoke (ADR-0002)", () => {
       expect(useTable.getState().pumping).toBe(false);
       expect(useTable.getState().deal).toBe(1);
     });
+    const results = await axe(document.body);
+    expect(results).toHaveNoViolations();
+  });
+
+  it("passes on the score modal opened from the top bar", async () => {
+    setPacing(0);
+    render(<App />);
+    await bidToPlay();
+    fireEvent.click(screen.getByRole("button", { name: "Score sheet" }));
+    expect(screen.getByRole("dialog")).toBeDefined();
+    const results = await axe(document.body);
+    expect(results).toHaveNoViolations();
+  });
+
+  it("passes on the deal-end interstitial", async () => {
+    setPacing(0);
+    render(<App />);
+    await playDealNoAck();
+    expect(useTable.getState().dealEnd).not.toBeNull();
+    expect(screen.getByRole("dialog")).toBeDefined();
     const results = await axe(document.body);
     expect(results).toHaveNoViolations();
   });

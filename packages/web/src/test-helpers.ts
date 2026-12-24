@@ -5,7 +5,8 @@
  */
 
 import type { Call } from "@bridgebitz/engine";
-import { act } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
+import { cardName } from "./labels";
 import { useTable } from "./store";
 
 /** One macrotask: enough for a zero-paced (microtask) pump to finish. */
@@ -64,4 +65,37 @@ export async function bidToPlay(maxCalls = 100): Promise<void> {
     state.call(call);
   }
   throw new Error("the auction never reached card play");
+}
+
+/**
+ * Drive South's turns (dumb-but-legal) through the UI to the end of the
+ * current deal WITHOUT acknowledging the interstitial — for screens
+ * that must observe the deal-end modal, unlike `bidToPlay`.
+ */
+export async function playDealNoAck(maxSteps = 600): Promise<void> {
+  let bidDeal = -1;
+  for (let step = 0; step < maxSteps; step++) {
+    await settle();
+    const state = useTable.getState();
+    if (state.dealEnd !== null || state.phase === "complete") {
+      return;
+    }
+    if (state.phase === "auction" && state.legalCalls.length > 0) {
+      const call = chooseSouthCall(state.legalCalls, bidDeal === state.deal);
+      if (call !== undefined) {
+        bidDeal = state.deal;
+        state.call(call);
+      }
+    } else if (
+      state.phase === "play" &&
+      !state.pumping &&
+      state.legal.length > 0
+    ) {
+      const card = state.legal[0];
+      if (card !== undefined) {
+        fireEvent.click(screen.getByRole("button", { name: cardName(card) }));
+      }
+    }
+  }
+  throw new Error("the deal never ended");
 }
