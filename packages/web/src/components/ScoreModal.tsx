@@ -121,7 +121,14 @@ export function ScoreModal() {
     const restore = document.activeElement;
     primaryRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && useTable.getState().dealEnd === null) {
+      // The deal-end interstitial refuses Escape by design; the
+      // keyboard-help popover (⑨) sits above this dialog and keeps its
+      // own Escape — this one holds while help is open.
+      if (
+        event.key === "Escape" &&
+        useTable.getState().dealEnd === null &&
+        !useTable.getState().helpOpen
+      ) {
         useTable.getState().toggleScore();
       }
     };

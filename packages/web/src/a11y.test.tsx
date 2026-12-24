@@ -204,6 +204,47 @@ async function collectMessages(
   return seen;
 }
 
+describe('the "?" keyboard-help popover (spec §7.8)', () => {
+  it("opens on the ? key from anywhere, closes on Escape, and returns focus", async () => {
+    render(<App />);
+    await bidToPlay();
+    const helpButton = screen.getByRole("button", { name: "Keyboard help" });
+    expect(helpButton.getAttribute("aria-expanded")).toBe("false");
+
+    // "?" from mid-play, focus sitting on a control in the felt.
+    helpButton.focus();
+    fireEvent.keyDown(document.body, { key: "?" });
+    const dialog = await screen.findByRole("dialog", { name: "Keyboard help" });
+    expect(dialog).toBeDefined();
+    expect(useTable.getState().helpOpen).toBe(true);
+    expect(helpButton.getAttribute("aria-expanded")).toBe("true");
+    // Focus moved into the dialog.
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
+    expect(useTable.getState().helpOpen).toBe(false);
+    expect(screen.queryByRole("dialog", { name: "Keyboard help" })).toBeNull();
+    // ...and came back to the "?" button.
+    expect(document.activeElement).toBe(helpButton);
+  });
+
+  it("keeps the score modal open under help: Escape closes only the help", async () => {
+    render(<App />);
+    await bidToPlay();
+    fireEvent.click(screen.getByRole("button", { name: "Score sheet" }));
+    expect(screen.getByRole("dialog", { name: /scoresheet/i })).toBeDefined();
+
+    fireEvent.keyDown(document.body, { key: "?" });
+    expect(
+      await screen.findByRole("dialog", { name: "Keyboard help" }),
+    ).toBeDefined();
+
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
+    expect(useTable.getState().helpOpen).toBe(false);
+    expect(screen.getByRole("dialog", { name: /scoresheet/i })).toBeDefined();
+  });
+});
+
 describe("polite narration (ADR-0002 item 3)", () => {
   it("is a status role on the live region", async () => {
     render(<App />);

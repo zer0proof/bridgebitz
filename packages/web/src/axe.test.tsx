@@ -112,4 +112,16 @@ describe("axe smoke (ADR-0002)", () => {
     const results = await axe(document.body);
     expect(results).toHaveNoViolations();
   });
+
+  it("passes on the keyboard-help popover", async () => {
+    setPacing(0);
+    render(<App />);
+    await bidToPlay();
+    fireEvent.keyDown(document.body, { key: "?" });
+    expect(
+      await screen.findByRole("dialog", { name: "Keyboard help" }),
+    ).toBeDefined();
+    const results = await axe(document.body);
+    expect(results).toHaveNoViolations();
+  });
 });

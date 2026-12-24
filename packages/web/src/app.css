@@ -506,8 +506,11 @@ button.card.playable {
   animation: card-in 0.18s ease-out;
 }
 
+/* The winner's ring sits off the card edge, against the felt: amber
+   on the felt is 4.28:1 (AA non-text), amber on a white card is not. */
 .trick-card.won {
   outline: 3px solid #f0b429;
+  outline-offset: 2px;
 }
 
 .trick-zone.done .trick-card {
@@ -968,11 +971,77 @@ button.card.playable {
   border-color: #70859e;
 }
 
+/* --- the "?" keyboard-help popover (spec §7.8, step ⑨) --- */
+
+.help-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 9, 7, 0.66);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  /* Above the score modal: help explains whatever is on screen. */
+  z-index: 50;
+}
+
+.help-popover {
+  width: min(460px, 100%);
+  max-height: calc(100vh - 60px);
+  overflow: auto;
+  background: #101922;
+  border: 1px solid #2a3b49;
+  border-radius: 12px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  padding: 14px 18px 16px;
+  color: #e6edf3;
+}
+
+.help-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.help-list li {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.help-keys {
+  font-weight: 700;
+  font-size: 12.5px;
+  white-space: nowrap;
+  color: #ffd98a;
+}
+
+.help-does {
+  font-size: 12.5px;
+  color: #c4d2c9;
+}
+
+.help-note {
+  margin: 12px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #9db1c5;
+}
+
 /* the one minimal card-play motion; the standing rule (ADR-0002 §7) */
 
 @media (prefers-reduced-motion: reduce) {
+  /* Everything that moves, instantly: the played-card settle, the
+     playable-card lift, the turn-label glow, the button hovers. */
   .card,
-  .bid-btn {
+  .trick-card,
+  .seat-badge,
+  .bid-btn,
+  .btn {
     transition: none;
     animation: none;
   }

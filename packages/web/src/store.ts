@@ -118,6 +118,8 @@ export interface TableState {
   readonly auctionOpen: boolean;
   /** Open the score modal (top-bar icon). */
   readonly scoreOpen: boolean;
+  /** Open the keyboard-help popover ("?" icon or key, spec §7.8). */
+  readonly helpOpen: boolean;
   /**
    * The just-finished deal, awaiting acknowledgment (step ⑧). Non-null
    * from the moment the engine moves on until the human acknowledges
@@ -148,6 +150,8 @@ export interface TableState {
   toggleAuction(): void;
   /** Toggle the score modal (top-bar icon). */
   toggleScore(): void;
+  /** Toggle the keyboard-help popover ("?" key or top-bar icon). */
+  toggleHelp(): void;
   /** Acknowledge the deal-end interstitial; the next deal then proceeds. */
   acknowledgeDeal(): void;
   /** After a completed rubber: fresh seed, redrawn dealer, reset sheet. */
@@ -494,6 +498,7 @@ export const useTable = create<TableState>()((set, get) => {
     legalHand: null,
     auctionOpen: false,
     scoreOpen: false,
+    helpOpen: false,
     dealEnd: null,
     tally: [],
     trick: null,
@@ -514,7 +519,12 @@ export const useTable = create<TableState>()((set, get) => {
       });
       // A fresh rubber clears the view state *before* syncing, so the
       // old rubber's final state can never read as a deal transition.
-      set({ dealEnd: null, scoreOpen: false, tally: readTally() });
+      set({
+        dealEnd: null,
+        scoreOpen: false,
+        helpOpen: false,
+        tally: readTally(),
+      });
       sync();
       set({ pumping: false });
       if (paceMs >= 0) {
@@ -552,6 +562,10 @@ export const useTable = create<TableState>()((set, get) => {
 
     toggleScore(): void {
       set((state) => ({ scoreOpen: !state.scoreOpen }));
+    },
+
+    toggleHelp(): void {
+      set((state) => ({ helpOpen: !state.helpOpen }));
     },
 
     acknowledgeDeal(): void {

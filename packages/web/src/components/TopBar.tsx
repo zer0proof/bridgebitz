@@ -10,6 +10,7 @@
 import type { Contract, Side, Strain } from "@bridgebitz/engine";
 import { contractName, SEAT_NAME, SIDE_NAME } from "../labels";
 import { useTable } from "../store";
+import { KeyboardHelp } from "./KeyboardHelp";
 import { SuitGlyph } from "./SuitIcon";
 
 function SideStatus({ side }: { side: Side }) {
@@ -81,6 +82,7 @@ export function TopBar() {
         <ContractStatus contract={contract} />
       )}
       <div className="bar-icons">
+        <KeyboardHelp />
         <button
           type="button"
           className="bar-icon"
