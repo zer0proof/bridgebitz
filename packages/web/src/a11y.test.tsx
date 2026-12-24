@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import App from "./App";
 import { cardName } from "./labels";
@@ -11,8 +17,6 @@ import { bidToPlay, settle } from "./test-helpers";
  * hand, Enter plays the focused card, unplayable cards stay focusable
  * but aria-disabled, and focus survives its own card being played.
  */
-
-const CARD_NAME = /of (clubs|diamonds|hearts|spades)/;
 
 beforeEach(() => {
   setPacing(0);
@@ -45,7 +49,8 @@ describe("roving tabindex hands (ADR-0002 item 1)", () => {
         continue; // this seat's cards are still hidden backs
       }
       const stops = buttons.filter(
-        (button) => button.tabIndex === 0 || button.getAttribute("tabindex") === "0",
+        (button) =>
+          button.tabIndex === 0 || button.getAttribute("tabindex") === "0",
       );
       expect(stops).toHaveLength(1);
       expect(buttons.length).toBeGreaterThan(1);
@@ -71,14 +76,18 @@ describe("roving tabindex hands (ADR-0002 item 1)", () => {
     const last = buttons[buttons.length - 1];
     expect(document.activeElement).toBe(last);
 
-    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowLeft" });
+    fireEvent.keyDown(document.activeElement as HTMLElement, {
+      key: "ArrowLeft",
+    });
     expect(document.activeElement).toBe(buttons[buttons.length - 2]);
 
     fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Home" });
     expect(document.activeElement).toBe(first);
 
     // The edges clamp: the stop never wraps around the hand.
-    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowLeft" });
+    fireEvent.keyDown(document.activeElement as HTMLElement, {
+      key: "ArrowLeft",
+    });
     expect(document.activeElement).toBe(first);
   });
 
@@ -92,7 +101,9 @@ describe("roving tabindex hands (ADR-0002 item 1)", () => {
         button.getAttribute("aria-disabled") !== "true" &&
         useTable
           .getState()
-          .legal.some((card) => cardName(card) === button.getAttribute("aria-label")),
+          .legal.some(
+            (card) => cardName(card) === button.getAttribute("aria-label"),
+          ),
     );
     if (playable === undefined) {
       throw new Error("no playable focused card");
