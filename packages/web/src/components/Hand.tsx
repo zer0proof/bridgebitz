@@ -4,7 +4,9 @@
  * to its seat — North/South horizontal, East/West sideways. A hidden
  * hand, the revealed dummy, and the human's own hand differ only in
  * whether their cards are face up, and whether the human controls them.
- * No suit columns, no fan arc, no smaller dummy cards.
+ * No suit columns, no fan arc, no smaller dummy cards. When the whole
+ * hand is legal (#25), the hand carries the `quiet` class: a very quiet
+ * warm edge instead of a per-card lift.
  */
 
 import { type Card, cardKey, type Seat } from "@bridgebitz/engine";
@@ -31,6 +33,10 @@ export function Hand({ seat }: { seat: Seat }) {
   const mine = legalHand === seat;
   const isLegal = (card: Card) =>
     legal.some((held) => cardKey(held) === cardKey(card));
+  // #25: when the whole hand is legal (opening lead, free discard) the
+  // hand gets a very quiet warm edge instead of a per-card lift.
+  const quiet =
+    mine && cards.length > 0 && cards.every((card) => isLegal(card));
   const label = faceUp
     ? seat === "S"
       ? "Your hand"
@@ -38,7 +44,9 @@ export function Hand({ seat }: { seat: Seat }) {
     : `${SEAT_NAME[seat]}'s hand`;
 
   return (
-    <fieldset className={`hand hand--${seat.toLowerCase()}`}>
+    <fieldset
+      className={`hand hand--${seat.toLowerCase()}${quiet ? " quiet" : ""}`}
+    >
       <legend className="sr-only">{label}</legend>
       {faceUp
         ? cards.map((card) => (

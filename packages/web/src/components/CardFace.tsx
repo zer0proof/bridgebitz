@@ -1,22 +1,25 @@
 /**
  * One face-up card: a real `<button>` (ADR-0002 item 1) — full words in
- * the accessible name, printed-deck art visible (§7.5). The face is a
+ * the accessible name, compact symbols visible (§7.5). The face is a
  * single SVG (viewBox 250×350, poker proportions) so every seat and the
  * trick pile render the identical card, with no font dependency for
- * suits. Anatomy mimics a standard English-pattern deck: serif corner
- * indices with a small suit pip, large pip arrangements for 2–10
- * (lower pips inverted), a large ace pip, and symmetric double-crowned
- * court panels for J/Q/K.
+ * suits.
+ *
+ * The art is the refined modern design locked on #25 (variant B): an
+ * oversized bold sans corner index with a small suit pip beside it,
+ * compact geometric pips, and duotone letter courts — the upper half a
+ * suit-color block with a white rank and pip, the lower half pale with
+ * the mirrored suit-colored rank and pip across a thin accent divider.
+ * It is our own typographic deck, not a copy of any publisher's art.
  */
 
 import type { Card, Rank, Suit } from "@bridgebitz/engine";
 import { cardName } from "../labels";
 import { SUIT_SHAPES } from "./SuitIcon";
 
-const CARD_BG = "#fdfbf2";
-const CARD_EDGE = "#c5bfa8";
-const GOLD = "#c6a35c";
-const COURT_BG = "#faf6e8";
+const CARD_BG = "#ffffff";
+const CARD_EDGE = "#dde3e9";
+const COURT_LOWER = "#f2f5f8";
 
 /** Pip columns and rows on the 250×350 card (center 125, 175). */
 const COL = { left: 74, center: 125, right: 176 } as const;
@@ -36,7 +39,7 @@ interface Pip {
   readonly flip?: boolean;
 }
 
-/** Printed-deck pip arrangements for the number cards. */
+/** Pip arrangements for the number cards — compact, geometric. */
 const NUMBER_PIPS: Partial<Record<Rank, readonly Pip[]>> = {
   "2": [
     { col: COL.center, row: ROW.top },
@@ -130,73 +133,72 @@ function suitAt(
   return <g transform={transform}>{SUIT_SHAPES[suit]}</g>;
 }
 
+/** The oversized sans index: rank with a small pip beside it (#25). */
 function CornerIndex({ card }: { card: Card }) {
   return (
     <>
       <text
-        x="24"
-        y="60"
-        fontSize="44"
-        fontFamily="Georgia, 'Times New Roman', serif"
-        fontWeight="700"
+        x="18"
+        y="56"
+        fontSize="52"
+        fontFamily="system-ui, 'Segoe UI', sans-serif"
+        fontWeight="800"
+        letterSpacing="-2"
       >
         {card.rank}
       </text>
-      {suitAt(card.suit, 36, 78, 26)}
+      {suitAt(card.suit, 70, 40, 22)}
     </>
   );
 }
 
-/** A symmetric, double-crowned court panel — our own take on the
- *  English pattern, not a copy of any publisher's court art. */
+/**
+ * The duotone letter court (#25): upper half a suit-color block carrying
+ * a white rank and pip; lower half pale, carrying the mirrored
+ * suit-colored rank and pip; a thin accent divider between them.
+ */
 function CourtPanel({ card }: { card: Card }) {
   return (
     <>
-      <rect
-        x="32"
-        y="28"
-        width="186"
-        height="294"
-        rx="6"
-        fill={COURT_BG}
-        stroke="currentColor"
-        strokeWidth="2.5"
+      <rect x="26" y="22" width="198" height="306" rx="11" fill={COURT_LOWER} />
+      <path
+        d="M26 33 Q26 22 37 22 L213 22 Q224 22 224 33 L224 175 L26 175 Z"
+        fill="currentColor"
       />
-      <rect
-        x="40"
-        y="36"
-        width="170"
-        height="278"
-        rx="3"
-        fill="none"
-        stroke={GOLD}
-        strokeWidth="3"
-      />
-      {/* left and right vertical ornament bars */}
-      <rect x="48" y="52" width="10" height="246" fill={GOLD} opacity="0.8" />
-      <rect x="192" y="52" width="10" height="246" fill={GOLD} opacity="0.8" />
-      {/* top crown, central suit emblem, mirrored bottom crown */}
-      <g>
-        <path
-          d="M84 110 L92 74 L110 94 L125 62 L140 94 L158 74 L166 110 Z"
-          fill={GOLD}
-          stroke="currentColor"
-          strokeWidth="2.5"
-        />
-        <rect x="84" y="110" width="82" height="9" fill="currentColor" />
-        <circle cx="125" cy="58" r="5" fill="currentColor" />
-      </g>
-      {suitAt(card.suit, 125, 175, 96)}
+      <text
+        x="125"
+        y="138"
+        textAnchor="middle"
+        fontSize="126"
+        fontFamily="system-ui, 'Segoe UI', sans-serif"
+        fontWeight="800"
+        fill="#ffffff"
+      >
+        {card.rank}
+      </text>
+      <g fill="#ffffff">{suitAt(card.suit, 125, 104, 42)}</g>
       <g transform="rotate(180 125 175)">
-        <path
-          d="M84 110 L92 74 L110 94 L125 62 L140 94 L158 74 L166 110 Z"
-          fill={GOLD}
-          stroke="currentColor"
-          strokeWidth="2.5"
-        />
-        <rect x="84" y="110" width="82" height="9" fill="currentColor" />
-        <circle cx="125" cy="58" r="5" fill="currentColor" />
+        <text
+          x="125"
+          y="138"
+          textAnchor="middle"
+          fontSize="126"
+          fontFamily="system-ui, 'Segoe UI', sans-serif"
+          fontWeight="800"
+          fill="currentColor"
+        >
+          {card.rank}
+        </text>
+        {suitAt(card.suit, 125, 104, 42)}
       </g>
+      <line
+        x1="26"
+        y1="175"
+        x2="224"
+        y2="175"
+        stroke="currentColor"
+        strokeWidth="2"
+      />
     </>
   );
 }
@@ -205,7 +207,7 @@ function CourtPanel({ card }: { card: Card }) {
 export function CardArt({ card }: { card: Card }) {
   const pips = NUMBER_PIPS[card.rank];
   const court = card.rank === "J" || card.rank === "Q" || card.rank === "K";
-  const pipSize = card.rank === "9" || card.rank === "10" ? 52 : 62;
+  const pipSize = card.rank === "9" || card.rank === "10" ? 44 : 50;
   return (
     <svg
       className="face-art"
@@ -219,16 +221,16 @@ export function CardArt({ card }: { card: Card }) {
         y="2"
         width="246"
         height="346"
-        rx="17"
+        rx="20"
         fill={CARD_BG}
         stroke={CARD_EDGE}
-        strokeWidth="3"
+        strokeWidth="2"
       />
       {court && <CourtPanel card={card} />}
       {pips?.map((pip) =>
         suitAt(card.suit, pip.col, pip.row, pipSize, pip.flip),
       )}
-      {card.rank === "A" && suitAt(card.suit, 125, 175, 112)}
+      {card.rank === "A" && suitAt(card.suit, 125, 175, 90)}
       <CornerIndex card={card} />
       <g transform="rotate(180 125 175)">
         <CornerIndex card={card} />

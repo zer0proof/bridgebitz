@@ -1,10 +1,16 @@
 /**
- * The card back: cream border, deep indigo field, symmetric lattice and
- * central medallion — the same 250×350 SVG coordinate system as the
+ * The card back (#25's locked variant B): a micro-dot navy field inside
+ * concentric cream hairline frames with a small central diamond emblem
+ * and a white border — the same 250×350 SVG coordinate system as the
  * face, so backs are exactly the same size as every face-up card.
  */
 
 import { useId } from "react";
+
+const WHITE = "#ffffff";
+const EDGE = "#dde3e9";
+const NAVY = "#1e3346";
+const CREAM = "#a8c9de";
 
 export function CardBack() {
   const patternId = `cardback-${useId().replace(/:/g, "")}`;
@@ -18,18 +24,11 @@ export function CardBack() {
       <defs>
         <pattern
           id={patternId}
-          width="22"
-          height="22"
+          width="14"
+          height="14"
           patternUnits="userSpaceOnUse"
-          patternTransform="rotate(45)"
         >
-          <path
-            d="M0 11 L11 0 L22 11 L11 22 Z"
-            fill="none"
-            stroke="#3c5a85"
-            strokeWidth="1.6"
-          />
-          <circle cx="11" cy="11" r="1.4" fill="#c6a35c" />
+          <circle cx="7" cy="7" r="1.3" fill="#5e88ab" opacity="0.65" />
         </pattern>
       </defs>
       <rect
@@ -37,49 +36,48 @@ export function CardBack() {
         y="2"
         width="246"
         height="346"
-        rx="17"
-        fill="#f4f0e2"
-        stroke="#c5bfa8"
-        strokeWidth="3"
+        rx="20"
+        fill={WHITE}
+        stroke={EDGE}
+        strokeWidth="2"
       />
+      <rect x="12" y="12" width="226" height="326" rx="13" fill={NAVY} />
       <rect
-        x="14"
-        y="14"
-        width="222"
-        height="322"
-        rx="10"
-        fill="#1d2f4e"
-        stroke="#c6a35c"
-        strokeWidth="3"
-      />
-      <rect
-        x="26"
-        y="26"
-        width="198"
-        height="298"
-        rx="5"
+        x="20"
+        y="20"
+        width="210"
+        height="310"
+        rx="9"
         fill={`url(#${patternId})`}
-        stroke="#8aa3c7"
-        strokeWidth="1.5"
+      />
+      <rect
+        x="28"
+        y="28"
+        width="194"
+        height="294"
+        rx="6"
+        fill="none"
+        stroke={CREAM}
+        strokeWidth="1.2"
       />
       <g transform="translate(125 175)">
         <rect
-          x="-44"
-          y="-68"
-          width="88"
-          height="136"
-          rx="44"
-          fill="#162742"
-          stroke="#c6a35c"
-          strokeWidth="3"
+          x="-30"
+          y="-46"
+          width="60"
+          height="92"
+          rx="8"
+          fill="#162a3c"
+          stroke={CREAM}
+          strokeWidth="1.5"
         />
         <path
-          d="M0 -48 L28 0 L0 48 L-28 0 Z"
+          d="M0 -26 L19 0 L0 26 L-19 0 Z"
           fill="none"
-          stroke="#c6a35c"
+          stroke="#e5edf2"
           strokeWidth="2.5"
         />
-        <path d="M0 -20 L12 0 L0 20 L-12 0 Z" fill="#c6a35c" />
+        <path d="M0 -9 L7 0 L0 9 L-7 0 Z" fill="#e5edf2" />
       </g>
     </svg>
   );

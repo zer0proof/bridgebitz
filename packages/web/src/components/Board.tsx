@@ -17,10 +17,12 @@ function SeatBadge({ seat }: { seat: Seat }) {
   const dealer = useTable((s) => s.dealer);
   const actor = useTable((s) => s.actor);
   const phase = useTable((s) => s.phase);
+  const dummySeat = useTable((s) => (s.dummy === null ? null : s.dummy.seat));
   const turn = actor === seat && phase !== "complete";
   return (
     <div className={`seat-badge${turn ? " turn" : ""}`}>
       <span className="seat-name">{SEAT_NAME[seat]}</span>
+      {dummySeat === seat ? <span className="dummy-tag">Dummy</span> : null}
       {dealer === seat ? <span className="dealer-tag">Dealer</span> : null}
     </div>
   );
