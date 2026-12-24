@@ -180,3 +180,93 @@ describe("roving tabindex hands (ADR-0002 item 1)", () => {
 function stateSeatClass(): string {
   return useTable.getState().legalHand?.toLowerCase() ?? "s";
 }
+
+/**
+ * Collect every status message the store emits while `drive` runs, so
+ * transient narrations (each one overwritten by the next sync) are
+ * still assertable. `drive` receives the running list.
+ */
+async function collectMessages(
+  drive: (seen: string[]) => Promise<void>,
+): Promise<string[]> {
+  const seen: string[] = [];
+  const unsubscribe = useTable.subscribe((state) => {
+    const message = (state as { message: string }).message;
+    if (seen[seen.length - 1] !== message) {
+      seen.push(message);
+    }
+  });
+  try {
+    await drive(seen);
+  } finally {
+    unsubscribe();
+  }
+  return seen;
+}
+
+describe("polite narration (ADR-0002 item 3)", () => {
+  it("is a status role on the live region", async () => {
+    render(<App />);
+    expect(screen.getByRole("status")).toBeDefined();
+  });
+
+  it("narrates calls, including AI explanations", async () => {
+    const messages = await collectMessages(async () => {
+      render(<App />);
+      await bidToPlay();
+    });
+    // Every call in the auction got its own narration...
+    const calls = useTable.getState().auction?.calls ?? [];
+    const spokenCalls = messages.filter((message) =>
+      /( bids | bid | passes| pass\.)/.test(message),
+    );
+    expect(spokenCalls.length).toBeGreaterThanOrEqual(calls.length);
+    // ...full words, never bare symbols...
+    expect(
+      messages.some((message) => /(one|two|three|four|five) /.test(message)),
+    ).toBe(true);
+    // ...and the human's own call is first person.
+    const humanCalls = calls.filter((call) => call.seat === "S");
+    if (humanCalls.length > 0) {
+      expect(messages.some((message) => /^You (bid|pass)/.test(message))).toBe(
+        true,
+      );
+    }
+  });
+
+  it("narrates plays, the contract, and trick results", async () => {
+    const messages = await collectMessages(async (seen) => {
+      render(<App />);
+      await bidToPlay();
+      // Play the human's turns until at least one trick completes.
+      let guard = 0;
+      while (
+        !seen.some((message) => message.includes("wins the trick")) &&
+        guard++ < 20
+      ) {
+        await settle();
+        const state = useTable.getState();
+        if (state.phase !== "play" || state.legal.length === 0) {
+          break;
+        }
+        state.playCard(state.legal[0] as never);
+      }
+    });
+    // The contract, once the auction ends.
+    expect(
+      messages.some((message) => message.includes("The contract is ")),
+    ).toBe(true);
+    // The human's own plays, first person.
+    expect(messages.some((message) => /^You play the /.test(message))).toBe(
+      true,
+    );
+    // Trick results.
+    expect(messages.some((message) => message.includes("wins the trick"))).toBe(
+      true,
+    );
+    // AI plays are third person, full card names.
+    expect(
+      messages.some((message) => / (plays the) [a-z]+ of /.test(message)),
+    ).toBe(true);
+  });
+});

@@ -10,8 +10,8 @@ import "./app.css";
  * The Bridge Bitz shell — v1 steps ⑥–⑧: the dark frame, the felt
  * table, the center auction record, the bottom two-step bidding box,
  * card play, and the score modal with its deal-end interstitial and
- * rubber flow. The accessibility pass (⑨) and autosave/undo (⑩) layer
- * on after this.
+ * rubber flow. Step ⑨'s narration rides the status line; autosave and
+ * undo (⑩) layer on after this.
  */
 function App() {
   const init = useTable((s) => s.init);
@@ -26,7 +26,7 @@ function App() {
       <TopBar />
       <main className="table-area">
         <h1 className="sr-only">Bridge Bitz</h1>
-        <p className="status" aria-live="polite">
+        <p className="status" role="status" aria-live="polite">
           {message}
         </p>
         <Board />

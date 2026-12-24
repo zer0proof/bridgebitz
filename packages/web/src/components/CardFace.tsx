@@ -14,6 +14,7 @@
  */
 
 import type { Card, Rank, Suit } from "@bridgebitz/engine";
+import type { KeyboardEvent } from "react";
 import { cardName } from "../labels";
 import { SUIT_SHAPES } from "./SuitIcon";
 
