@@ -732,6 +732,242 @@ button.card.playable {
   color: #ff8a8a;
 }
 
+/* --- score modal + deal-end interstitial (spec §6, step ⑧) --- */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 9, 7, 0.66);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 40;
+}
+
+.score-modal {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 60px);
+  overflow: auto;
+  background: #101922;
+  border: 1px solid #2a3b49;
+  border-radius: 12px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  padding: 14px 18px 16px;
+  color: #e6edf3;
+}
+
+.modal-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.modal-heading h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ffd98a;
+}
+
+.modal-close {
+  all: unset;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  color: #8b98a9;
+}
+
+.modal-close:hover {
+  color: #e6edf3;
+  background: #263140;
+}
+
+.modal-close:focus-visible {
+  outline: 2px solid #f0b429;
+  outline-offset: 1px;
+}
+
+.modal-close svg {
+  width: 16px;
+  height: 16px;
+}
+
+.deal-result {
+  margin: 10px 0 4px;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 217, 138, 0.28);
+  border-radius: 9px;
+  background: rgba(28, 91, 69, 0.25);
+}
+
+.deal-result .headline {
+  margin: 0 0 4px;
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #f2f0e6;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.deal-result .detail {
+  margin: 2px 0;
+  font-size: 13px;
+  color: #c4d2c9;
+}
+
+.deal-result .game-note {
+  color: #ffd98a;
+  font-weight: 700;
+}
+
+.rubber-result .headline {
+  justify-content: flex-start;
+}
+
+.scorepad {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.score-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 12.5px;
+}
+
+.score-table caption {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ffd98a;
+  padding: 0 0 4px;
+}
+
+.score-table tbody th,
+.score-table tbody td {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 3px 8px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.score-table thead th {
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  color: #f2f0e6;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.score-table tbody th[scope="row"] {
+  text-align: left;
+  font-weight: 600;
+  color: #c4d2c9;
+}
+
+.score-table tbody td {
+  font-weight: 700;
+  color: #f2f0e6;
+}
+
+.score-table .empty-cell {
+  color: rgba(230, 237, 243, 0.4);
+  font-weight: 400;
+}
+
+.deal-ref {
+  color: rgba(230, 237, 243, 0.55);
+  font-size: 11px;
+}
+
+.totals-line {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #f2f0e6;
+  text-align: right;
+}
+
+.tally-line {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: #9db1c5;
+}
+
+.modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.abandon-note {
+  margin-right: auto;
+  font-size: 12px;
+  color: #ff8a8a;
+}
+
+.btn {
+  appearance: none;
+  font: inherit;
+  display: inline-grid;
+  place-items: center;
+  min-width: 88px;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid #435063;
+  border-radius: 7px;
+  background: #222c3a;
+  color: #f2f0e6;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease;
+}
+
+.btn.subtle {
+  background: transparent;
+  color: #9db1c5;
+  border-color: #333f4f;
+}
+
+.btn.primary {
+  border-color: #f0b429;
+  background: #3a3525;
+}
+
+.btn.danger {
+  border-color: #c33c3c;
+  background: #33201f;
+}
+
+.btn:focus-visible {
+  outline: 3px solid #f0b429;
+  outline-offset: 1px;
+}
+
+.btn:not(.primary):not(.danger):hover {
+  background: #2f3e51;
+  border-color: #70859e;
+}
+
 /* the one minimal card-play motion; the standing rule (ADR-0002 §7) */
 
 @media (prefers-reduced-motion: reduce) {

@@ -4,7 +4,7 @@
  * once the auction ends, and icons to reopen the auction record and
  * open the score modal. Nothing else; details live in the modals.
  * The auction icon reopens the record during play (step ⑦); the score
- * icon stays disabled until the scoring UI (step ⑧).
+ * icon opens the score modal any time (step ⑧).
  */
 
 import type { Contract, Side, Strain } from "@bridgebitz/engine";
@@ -65,6 +65,9 @@ export function TopBar() {
   const auction = useTable((s) => s.auction);
   const auctionOpen = useTable((s) => s.auctionOpen);
   const toggleAuction = useTable((s) => s.toggleAuction);
+  const scoreOpen = useTable((s) => s.scoreOpen);
+  const interstitial = useTable((s) => s.dealEnd !== null);
+  const toggleScore = useTable((s) => s.toggleScore);
   const canReview = phase === "play" && auction !== null;
   return (
     <header className="topbar">
@@ -103,8 +106,10 @@ export function TopBar() {
         <button
           type="button"
           className="bar-icon"
-          disabled
           aria-label="Score sheet"
+          aria-expanded={scoreOpen || interstitial}
+          aria-controls={scoreOpen || interstitial ? "score-modal" : undefined}
+          onClick={toggleScore}
         >
           <svg
             viewBox="0 0 24 24"
