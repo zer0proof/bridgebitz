@@ -39,12 +39,20 @@ export function chooseSouthCall(
   return legalCalls.find((call) => call.type === "pass") ?? legalCalls[0];
 }
 
-/** Drive auctions until card play begins (or the rubber completes). */
+/**
+ * Drive auctions until card play begins (or the rubber completes).
+ * Deal-end interstitials (step ⑧) are acknowledged as they appear —
+ * the human dismissing the modal is part of reaching the next deal.
+ */
 export async function bidToPlay(maxCalls = 100): Promise<void> {
   let bidDeal = -1;
   for (let step = 0; step < maxCalls; step++) {
     await settle();
     const state = useTable.getState();
+    if (state.dealEnd !== null) {
+      state.acknowledgeDeal();
+      continue;
+    }
     if (state.phase !== "auction" || state.legalCalls.length === 0) {
       return;
     }
