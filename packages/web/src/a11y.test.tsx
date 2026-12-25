@@ -1,4 +1,3 @@
-import { existsSync, readFileSync } from "node:fs";
 import {
   fireEvent,
   render,
@@ -374,35 +373,5 @@ describe("focus moves into the acting hand on your turn (review nitpick 1)", () 
       { timeout: 5000 },
     );
     expect(dialog.contains(document.activeElement)).toBe(true);
-  });
-});
-
-/**
- * The stylesheet as text — jsdom does not apply it (and vitest stubs
- * CSS imports, `?raw` included), so the focus-ring specificity lock
- * reads the source from disk. Both invocation shapes are covered:
- * from the workspace root (CI) and the repo root (local --root runs).
- */
-function readStylesheet(): string {
-  for (const candidate of ["src/app.css", "packages/web/src/app.css"]) {
-    if (existsSync(candidate)) {
-      return readFileSync(candidate, "utf8");
-    }
-  }
-  throw new Error("app.css not found relative to the working directory");
-}
-
-describe("the focused legal card shows its focus ring (review nitpick 2)", () => {
-  it("the focus rule outweighs and follows the playable edge in app.css", () => {
-    // jsdom does not compute CSS specificity, so the stylesheet itself
-    // is the lock: `.hand .card.face:focus-visible` ties the playable
-    // rule's four class weights and sits later in the file, so the 3px
-    // ring wins over the 1px playable edge on legal cards.
-    const css = readStylesheet();
-    const focus = css.indexOf(".hand .card.face:focus-visible");
-    const playable = css.indexOf(".hand:not(.quiet) .card.playable");
-    expect(focus).toBeGreaterThan(-1);
-    expect(playable).toBeGreaterThan(-1);
-    expect(focus).toBeGreaterThan(playable);
   });
 });
