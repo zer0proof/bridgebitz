@@ -69,6 +69,19 @@ const LEVEL_WORD = [
   "seven",
 ] as const;
 
+/**
+ * The strain as spoken inside a bid, agreeing with its level the way
+ * the game is spoken at the table: "one club", "two hearts", "four
+ * spades", "seven no-trump" (no-trump never pluralizes).
+ */
+function strainSpoken(level: number, strain: Strain): string {
+  if (strain === "NT") {
+    return "no-trump";
+  }
+  const name = STRAIN_NAME[strain];
+  return level === 1 ? name.slice(0, -1) : name;
+}
+
 /** "Queen of hearts" — the accessible name of a card. */
 export function cardName(card: Card): string {
   return `${RANK_NAME[card.rank]} of ${SUIT_NAME[card.suit]}`;
@@ -90,7 +103,7 @@ export function contractName(contract: Contract): string {
   if (level === undefined) {
     throw new Error(`contractName: level ${contract.level} out of range`);
   }
-  return `${level} ${STRAIN_NAME[contract.strain]} by ${SEAT_NAME[contract.declarer]}${doublingName(contract)}`;
+  return `${level} ${strainSpoken(contract.level, contract.strain)} by ${SEAT_NAME[contract.declarer]}${doublingName(contract)}`;
 }
 
 export function levelWord(level: number): string {
@@ -111,6 +124,24 @@ export function callName(call: Call): string {
     case "redouble":
       return "redouble";
     case "bid":
-      return `${levelWord(call.level)} ${STRAIN_NAME[call.strain]}`;
+      return `${levelWord(call.level)} ${strainSpoken(call.level, call.strain)}`;
+  }
+}
+
+/**
+ * A call with its narration verb (ADR-0002 item 3): "pass" / "passes",
+ * "bid one no-trump" / "bids one no-trump" — the polite live region
+ * speaks the call in full words as it happens.
+ */
+export function callUtterance(call: Call, firstPerson: boolean): string {
+  switch (call.type) {
+    case "pass":
+      return firstPerson ? "pass" : "passes";
+    case "double":
+      return firstPerson ? "double" : "doubles";
+    case "redouble":
+      return firstPerson ? "redouble" : "redoubles";
+    case "bid":
+      return `${firstPerson ? "bid" : "bids"} ${levelWord(call.level)} ${strainSpoken(call.level, call.strain)}`;
   }
 }

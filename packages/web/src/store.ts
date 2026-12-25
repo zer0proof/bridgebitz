@@ -32,6 +32,7 @@
  */
 
 import {
+  type Action,
   type AuctionRecord,
   type AutoDriver,
   type Call,
@@ -45,6 +46,7 @@ import {
   createScoresheet,
   DECK_SIZE,
   type Phase,
+  type PlayAction,
   type PlayRecord,
   type Rubber,
   type RubberScore,
@@ -54,7 +56,13 @@ import {
   type StepResult,
 } from "@bridgebitz/engine";
 import { create } from "zustand";
-import { SEAT_NAME, SIDE_NAME } from "./labels";
+import {
+  callUtterance,
+  cardName,
+  contractName,
+  SEAT_NAME,
+  SIDE_NAME,
+} from "./labels";
 import { appendTally, readTally, sheetTotals, type TallyEntry } from "./tally";
 
 /** The human always sits South (spec §0). */
@@ -110,6 +118,8 @@ export interface TableState {
   readonly auctionOpen: boolean;
   /** Open the score modal (top-bar icon). */
   readonly scoreOpen: boolean;
+  /** Open the keyboard-help popover ("?" icon or key, spec §7.8). */
+  readonly helpOpen: boolean;
   /**
    * The just-finished deal, awaiting acknowledgment (step ⑧). Non-null
    * from the moment the engine moves on until the human acknowledges
@@ -123,6 +133,10 @@ export interface TableState {
   readonly trickNumber: number;
   /** True while `trick` is still being played (no winner yet). */
   readonly trickLive: boolean;
+  /** Log length at the last sync — narration only covers fresh actions. */
+  readonly actionCount: number;
+  /** Completed tricks in the current deal — detects a fresh trick result. */
+  readonly tricksCompleted: number;
   readonly message: string;
   readonly pumping: boolean;
 
@@ -136,6 +150,8 @@ export interface TableState {
   toggleAuction(): void;
   /** Toggle the score modal (top-bar icon). */
   toggleScore(): void;
+  /** Toggle the keyboard-help popover ("?" key or top-bar icon). */
+  toggleHelp(): void;
   /** Acknowledge the deal-end interstitial; the next deal then proceeds. */
   acknowledgeDeal(): void;
   /** After a completed rubber: fresh seed, redrawn dealer, reset sheet. */
@@ -215,6 +231,81 @@ export const useTable = create<TableState>()((set, get) => {
         : `Your turn — play a card from dummy (${SEAT_NAME[actor]}).`;
     }
     return `${SEAT_NAME[actor]} to play.`;
+  }
+
+  /**
+   * Did the human choose this play — their own seat, or the dummy they
+   * control as declarer? Reads the *pre-step* state because the engine
+   * may already have moved on (the next deal, say) by the time we speak.
+   */
+  function playedByHuman(action: PlayAction, prev: TableState): boolean {
+    if (action.seat === HUMAN) {
+      return true;
+    }
+    return (
+      prev.phase === "play" &&
+      prev.dummy !== null &&
+      prev.dummy.seat === action.seat &&
+      prev.contract?.declarer === HUMAN
+    );
+  }
+
+  /** "You pass." / "West bids one no-trump — 15–17, balanced." */
+  function callPhrase(action: Extract<Action, { kind: "call" }>): string {
+    const you = action.seat === HUMAN;
+    const who = you ? "You" : SEAT_NAME[action.seat];
+    const note =
+      action.explanation === undefined ? "" : ` — ${action.explanation}`;
+    return `${who} ${callUtterance(action.call, you)}${note}.`;
+  }
+
+  /** "You play the queen of hearts." / "North plays the two of clubs." */
+  function playPhrase(action: PlayAction, prev: TableState): string {
+    const you = playedByHuman(action, prev);
+    const who = you ? "You" : SEAT_NAME[action.seat];
+    return `${who} ${you ? "play" : "plays"} the ${cardName(action.card)}.`;
+  }
+
+  /**
+   * The polite narration (ADR-0002 item 3): whatever just happened —
+   * the call, the play, the trick result, the contract at the auction's
+   * end — then the turn baseline. The visible status line is the same
+   * text; the on-screen auction table and scorepad stay the permanent
+   * reviewable record. The deal's last trick is not narrated
+   * individually: the engine folds the deal in the same step, and the
+   * deal-end interstitial immediately carries its full result.
+   */
+  function narrate(
+    status: StepResult,
+    prev: TableState,
+    last: Action | undefined,
+    grew: boolean,
+    trickJustWon: Seat | null,
+    winner: Side | null,
+    humanToPlay: boolean,
+  ): string {
+    const parts: string[] = [];
+    if (grew && last !== undefined) {
+      parts.push(
+        last.kind === "call" ? callPhrase(last) : playPhrase(last, prev),
+      );
+    }
+    if (
+      prev.phase === "auction" &&
+      status.phase === "play" &&
+      status.contract !== null
+    ) {
+      parts.push(`The contract is ${contractName(status.contract)}.`);
+    }
+    if (trickJustWon !== null) {
+      parts.push(
+        trickJustWon === "N" || trickJustWon === "S"
+          ? "Your side wins the trick."
+          : `${SIDE_NAME.EW} win the trick.`,
+      );
+    }
+    parts.push(messageFor(status, winner, humanToPlay));
+    return parts.join(" ");
   }
 
   /** Fold the engine into the public view the UI renders. */
@@ -303,6 +394,16 @@ export const useTable = create<TableState>()((set, get) => {
     const trick = openLive ? open : (completed[completed.length - 1] ?? null);
     const trickNumber = openLive ? completed.length + 1 : completed.length;
 
+    // The narration covers only fresh actions: the log grew this sync,
+    // and a trick closed this sync within the same deal.
+    const logActions = r.log();
+    const last = logActions[logActions.length - 1];
+    const grew = logActions.length > prev.actionCount;
+    const trickJustWon =
+      status.deal === prev.deal && completed.length > prev.tricksCompleted
+        ? (completed[completed.length - 1]?.winner ?? null)
+        : null;
+
     set({
       phase: status.phase,
       deal: status.deal,
@@ -331,7 +432,17 @@ export const useTable = create<TableState>()((set, get) => {
       trick,
       trickNumber,
       trickLive: openLive,
-      message: messageFor(status, winner, humanToPlay),
+      actionCount: logActions.length,
+      tricksCompleted: completed.length,
+      message: narrate(
+        status,
+        prev,
+        last,
+        grew,
+        trickJustWon,
+        winner,
+        humanToPlay,
+      ),
     });
   }
 
@@ -387,11 +498,14 @@ export const useTable = create<TableState>()((set, get) => {
     legalHand: null,
     auctionOpen: false,
     scoreOpen: false,
+    helpOpen: false,
     dealEnd: null,
     tally: [],
     trick: null,
     trickNumber: 0,
     trickLive: false,
+    actionCount: 0,
+    tricksCompleted: 0,
     message: "Dealing…",
     pumping: false,
 
@@ -405,7 +519,12 @@ export const useTable = create<TableState>()((set, get) => {
       });
       // A fresh rubber clears the view state *before* syncing, so the
       // old rubber's final state can never read as a deal transition.
-      set({ dealEnd: null, scoreOpen: false, tally: readTally() });
+      set({
+        dealEnd: null,
+        scoreOpen: false,
+        helpOpen: false,
+        tally: readTally(),
+      });
       sync();
       set({ pumping: false });
       if (paceMs >= 0) {
@@ -443,6 +562,10 @@ export const useTable = create<TableState>()((set, get) => {
 
     toggleScore(): void {
       set((state) => ({ scoreOpen: !state.scoreOpen }));
+    },
+
+    toggleHelp(): void {
+      set((state) => ({ helpOpen: !state.helpOpen }));
     },
 
     acknowledgeDeal(): void {

@@ -14,6 +14,7 @@
  */
 
 import type { Card, Rank, Suit } from "@bridgebitz/engine";
+import type { KeyboardEvent } from "react";
 import { cardName } from "../labels";
 import { SUIT_SHAPES } from "./SuitIcon";
 
@@ -243,9 +244,27 @@ interface CardFaceProps {
   readonly card: Card;
   readonly playable: boolean;
   readonly onPlay?: (card: Card) => void;
+  /**
+   * The roving tabindex (ADR-0002 item 1): the hand hands each card
+   * `0` when it holds the hand's one tab stop, `-1` otherwise, plus the
+   * key handler that moves the stop and the focus tracking that keeps
+   * it when a played card unmounts.
+   */
+  readonly tabIndex?: number;
+  readonly buttonRef?: (node: HTMLButtonElement | null) => void;
+  readonly onKeyDown?: (event: KeyboardEvent<HTMLButtonElement>) => void;
+  readonly onFocus?: () => void;
 }
 
-export function CardFace({ card, playable, onPlay }: CardFaceProps) {
+export function CardFace({
+  card,
+  playable,
+  onPlay,
+  tabIndex,
+  buttonRef,
+  onKeyDown,
+  onFocus,
+}: CardFaceProps) {
   const red = card.suit === "♦" || card.suit === "♥";
   const className = [
     "card",
@@ -257,11 +276,15 @@ export function CardFace({ card, playable, onPlay }: CardFaceProps) {
     .join(" ");
   return (
     <button
+      ref={buttonRef}
       type="button"
       className={className}
       aria-label={cardName(card)}
       aria-disabled={playable ? undefined : "true"}
+      tabIndex={tabIndex}
       onClick={playable ? () => onPlay?.(card) : undefined}
+      onKeyDown={onKeyDown}
+      onFocus={onFocus}
     >
       <CardArt card={card} />
     </button>
