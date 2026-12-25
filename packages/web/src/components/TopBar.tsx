@@ -4,7 +4,11 @@
  * once the auction ends, and icons to reopen the auction record and
  * open the score modal. Nothing else; details live in the modals.
  * The auction icon reopens the record during play (step ⑦); the score
- * icon opens the score modal any time (step ⑧).
+ * icon opens the score modal any time (step ⑧). Step ⑩ adds the two
+ * action controls the spec's polish must-haves call for (§7.8): undo
+ * and redo, free within the current hand (ADR-0001) — disabled while
+ * the pump is driving AI seats, behind the deal-end interstitial, and
+ * when the human has nothing of their own to take back.
  */
 
 import type { Contract, Side, Strain } from "@bridgebitz/engine";
@@ -69,7 +73,13 @@ export function TopBar() {
   const scoreOpen = useTable((s) => s.scoreOpen);
   const interstitial = useTable((s) => s.dealEnd !== null);
   const toggleScore = useTable((s) => s.toggleScore);
+  const canUndo = useTable((s) => s.canUndo);
+  const canRedo = useTable((s) => s.canRedo);
+  const pumping = useTable((s) => s.pumping);
+  const undo = useTable((s) => s.undo);
+  const redo = useTable((s) => s.redo);
   const canReview = phase === "play" && auction !== null;
+  const actionFrozen = pumping || interstitial;
   return (
     <header className="topbar">
       <div className="sides">
@@ -82,6 +92,42 @@ export function TopBar() {
         <ContractStatus contract={contract} />
       )}
       <div className="bar-icons">
+        <button
+          type="button"
+          className="bar-icon"
+          disabled={!canUndo || actionFrozen}
+          aria-label="Undo your last bid or play"
+          onClick={undo}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <path d="M9 14 4 9l5-5" />
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          className="bar-icon"
+          disabled={!canRedo || actionFrozen}
+          aria-label="Redo what you took back"
+          onClick={redo}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <path d="m15 14 5-5-5-5" />
+            <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
+          </svg>
+        </button>
         <KeyboardHelp />
         <button
           type="button"
