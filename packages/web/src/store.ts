@@ -29,6 +29,17 @@
  * motion, ADR-0002 item 7; `prefers-reduced-motion` reduces the CSS
  * transition to an instant swap — pacing is not motion). Tests set the
  * pace to 0 (microtask) or below 0 (frozen — snapshot screens for axe).
+ *
+ * **Autosave and undo (step ⑩).** Every sync writes the engine's
+ * `serialize()` — `(seed, log, scoresheet)` — to localStorage; the
+ * rubber ends by clearing it (the tally is the record of completed
+ * rubbers). `boot()` (the page load path) replays that save via
+ * `resumeRubber`, falling back to a fresh rubber when there is no
+ * usable save. Undo is free anywhere within the current hand (ADR-0001)
+ * but rewinds to the human's *previous decision* — popping any AI
+ * actions after it, which the pump regenerates identically, so only
+ * the human's changed choices matter. Redo re-applies the whole
+ * truncated stack in one stroke, through the AI turns, deterministically.
  */
 
 import {
@@ -50,6 +61,7 @@ import {
   type PlayRecord,
   type Rubber,
   type RubberScore,
+  resumeRubber,
   type Scoresheet,
   type Seat,
   type Side,
@@ -63,6 +75,7 @@ import {
   SEAT_NAME,
   SIDE_NAME,
 } from "./labels";
+import { clearSave, readSave, writeSave } from "./save";
 import { appendTally, readTally, sheetTotals, type TallyEntry } from "./tally";
 
 /** The human always sits South (spec §0). */
@@ -137,9 +150,25 @@ export interface TableState {
   readonly actionCount: number;
   /** Completed tricks in the current deal — detects a fresh trick result. */
   readonly tricksCompleted: number;
+  /**
+   * The human has something to take back: actions exist in the current
+   * hand (ADR-0001: free undo within it) and at least one of them was
+   * the human's own choice — a call by South, or a card from South's
+   * hand or the dummy South controls as declarer. Undo always rewinds
+   * to the human's previous decision, never just one AI action.
+   */
+  readonly canUndo: boolean;
+  /** The redo stack holds actions the human took back and can restore. */
+  readonly canRedo: boolean;
   readonly message: string;
   readonly pumping: boolean;
 
+  /**
+   * The page-load path (v1 step ⑩): resume the autosaved rubber via
+   * replay when a usable save exists, else deal a fresh one. New and
+   * abandoned rubbers go through `init`, which never resumes.
+   */
+  boot(): void;
   /** Start a fresh rubber; `seed` is random when omitted. */
   init(seed?: string): void;
   /** Submit the human's call during the auction. */
@@ -158,6 +187,15 @@ export interface TableState {
   newRubber(): void;
   /** Discard the rubber — no unfinished-rubber bonuses (ADR-0001). */
   abandonRubber(): void;
+  /**
+   * Rewind to the human's previous decision in the current hand:
+   * engine `undo()` pops the last action, and the rewind keeps popping
+   * while an AI seat is to act (its actions regenerate identically).
+   * The whole popped stack becomes redoable.
+   */
+  undo(): void;
+  /** Re-apply everything the last undo took back, deterministically. */
+  redo(): void;
 }
 
 let rubber: Rubber | null = null;
@@ -404,6 +442,34 @@ export const useTable = create<TableState>()((set, get) => {
         ? (completed[completed.length - 1]?.winner ?? null)
         : null;
 
+    // Undo availability (step ⑩): the current hand holds actions
+    // (auction calls + cards played; completed deals are sealed) and at
+    // least one was the human's own choice. The human's choices are a
+    // call by South, a card from South's own hand, or a card from the
+    // dummy South controls as declarer — never South's cards played by
+    // an AI declarer when South is dummy.
+    const actionsInHand =
+      (auction?.calls.length ?? 0) +
+      records.reduce((count, trick) => count + trick.plays.length, 0);
+    const humanCalled = auction?.calls.some((call) => call.seat === HUMAN);
+    const humanPlayed = records.some((trick) =>
+      trick.plays.some((played) => {
+        if (played.seat === HUMAN && dummy?.seat !== HUMAN) {
+          return true; // South's own hand, not under an AI declarer
+        }
+        return (
+          played.seat === dummy?.seat && status.contract?.declarer === HUMAN
+        ); // the dummy South controls as declarer
+      }),
+    );
+    const canUndo =
+      status.phase !== "complete" &&
+      actionsInHand > 0 &&
+      (humanCalled === true || humanPlayed);
+    // The redo mirror: any fresh step (human, AI, or a redo itself)
+    // drops the engine's redo stack, and so does crossing a deal.
+    const canRedo = !grew && status.deal === prev.deal && prev.canRedo;
+
     set({
       phase: status.phase,
       deal: status.deal,
@@ -434,6 +500,8 @@ export const useTable = create<TableState>()((set, get) => {
       trickLive: openLive,
       actionCount: logActions.length,
       tricksCompleted: completed.length,
+      canUndo,
+      canRedo,
       message: narrate(
         status,
         prev,
@@ -444,6 +512,19 @@ export const useTable = create<TableState>()((set, get) => {
         humanToPlay,
       ),
     });
+
+    // The autosave (step ⑩): every sync follows an engine change (an
+    // action, an undo/redo, or a fresh/resumed rubber), so this is the
+    // single place "save after every action" lives. A completed rubber
+    // is never saved — the tally is its record; the next load deals
+    // fresh. Deal-end folds are already saved as the next deal's
+    // start: reload resumes there, the finished deal's result staying
+    // in the score sheet.
+    if (status.phase === "complete") {
+      clearSave();
+    } else {
+      writeSave(r.serialize());
+    }
   }
 
   /** Drive AI actions until the human is to act (or the rubber halts). */
@@ -506,8 +587,63 @@ export const useTable = create<TableState>()((set, get) => {
     trickLive: false,
     actionCount: 0,
     tricksCompleted: 0,
+    canUndo: false,
+    canRedo: false,
     message: "Dealing…",
     pumping: false,
+
+    boot(): void {
+      const save = readSave();
+      let resumed: Rubber | null = null;
+      // A completed rubber never saves (the store clears it), but a
+      // stale one from an older build is unusable: the tally already
+      // holds its record, so discard and deal fresh.
+      if (save !== null && save.scoresheet.rubberWinner === null) {
+        try {
+          resumed = resumeRubber(save);
+        } catch {
+          resumed = null; // corrupted — deal fresh, the next sync re-saves
+        }
+      }
+      if (resumed === null) {
+        get().init();
+        return;
+      }
+      rubber = resumed;
+      runId += 1;
+      driver = createAutoDriver({
+        rubber,
+        human: HUMAN,
+        brains: createBrain({ name: "SAYC basic", level: "basic" }),
+      });
+      const status = rubber.status();
+      const view = rubber.view(HUMAN);
+      const completedTricks = view.play.filter(
+        (trick) => trick.winner !== null,
+      ).length;
+      // Seed the store's "previous" state from the resumed rubber so
+      // the first sync cannot misread it: no phantom deal-end (the
+      // resumed deal is where the table already stands), no narration
+      // of long-replayed actions, no undo of actions the human never
+      // just took. The redo stack is deliberately not saved.
+      set({
+        dealEnd: null,
+        scoreOpen: false,
+        helpOpen: false,
+        tally: readTally(),
+        deal: status.deal,
+        phase: status.phase,
+        actionCount: rubber.log().length,
+        tricksCompleted: completedTricks,
+        canUndo: false,
+        canRedo: false,
+      });
+      sync();
+      set({ pumping: false });
+      if (paceMs >= 0) {
+        void pump();
+      }
+    },
 
     init(seed?: string): void {
       runId += 1;
@@ -584,6 +720,78 @@ export const useTable = create<TableState>()((set, get) => {
 
     abandonRubber(): void {
       get().init();
+    },
+
+    undo(): void {
+      const r = rubber;
+      if (
+        r === null ||
+        get().dealEnd !== null ||
+        get().pumping ||
+        !get().canUndo
+      ) {
+        return;
+      }
+      // Rewind past AI actions to just before the human's previous
+      // choice; the engine throws at the current hand's sealed start,
+      // which the derived canUndo makes unreachable — kept as a guard.
+      let rewound = false;
+      for (;;) {
+        try {
+          r.undo();
+        } catch {
+          break;
+        }
+        rewound = true;
+        const status = r.status();
+        if (
+          status.actor !== null &&
+          controllerOf(status.actor, status) === HUMAN
+        ) {
+          break; // the human's previous decision stands before them
+        }
+      }
+      if (!rewound) {
+        return;
+      }
+      sync();
+      set({ canRedo: true });
+      const status = r.status();
+      const aiToAct =
+        status.phase !== "complete" &&
+        status.actor !== null &&
+        controllerOf(status.actor, status) !== HUMAN;
+      if (aiToAct && paceMs >= 0) {
+        // The rewind ran to the hand's start with an AI to act: the
+        // pump regenerates its actions identically (ADR-0001), which
+        // drops the redo stack — mirroring the engine exactly.
+        void pump();
+      } else {
+        set({ message: `Taken back — ${get().message}` });
+      }
+    },
+
+    redo(): void {
+      const r = rubber;
+      if (
+        r === null ||
+        get().dealEnd !== null ||
+        get().pumping ||
+        !get().canRedo
+      ) {
+        return;
+      }
+      // One stroke: re-apply the whole truncated stack, through the AI
+      // turns, deterministically (ADR-0001 — redo re-applies truncated
+      // actions). The loop ends at the engine's empty-stack throw.
+      for (;;) {
+        try {
+          r.redo();
+        } catch {
+          break;
+        }
+      }
+      sync();
     },
 
     playCard(card: Card): void {

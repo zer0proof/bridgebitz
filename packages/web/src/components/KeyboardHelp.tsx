@@ -23,6 +23,14 @@ const SHORTCUTS: ReadonlyArray<{ keys: string; does: string }> = [
   },
   { keys: "Escape", does: "back out a chosen level, or close any open panel" },
   {
+    keys: "Ctrl+Z",
+    does: "take back to your previous bid or play — free within the current hand; the AI seats replay identically",
+  },
+  {
+    keys: "Ctrl+Shift+Z",
+    does: "redo what you took back, AI turns included (Ctrl+Y works too)",
+  },
+  {
     keys: "?",
     does: "open and close this help, from anywhere",
   },

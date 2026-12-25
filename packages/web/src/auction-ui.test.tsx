@@ -56,6 +56,7 @@ function moveTo(
 beforeEach(() => {
   setPacing(0);
   setSeedSource(() => "auction-ui-seed");
+  localStorage.clear(); // the autosave persists across mounts (step ⑩)
 });
 
 describe("auction table and bidding box (v1 step ⑦)", () => {
