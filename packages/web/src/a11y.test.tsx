@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from "node:fs";
 import {
   fireEvent,
   render,
@@ -309,5 +310,99 @@ describe("polite narration (ADR-0002 item 3)", () => {
     expect(
       messages.some((message) => / (plays the) [a-z]+ of /.test(message)),
     ).toBe(true);
+  });
+});
+
+describe("focus moves into the acting hand on your turn (review nitpick 1)", () => {
+  /** The leftmost legal card of the acting hand — where focus should land. */
+  async function expectedLanding(): Promise<HTMLElement> {
+    return waitFor(() => {
+      const state = useTable.getState();
+      expect(state.legal.length).toBeGreaterThan(0);
+      const hand = document.querySelector(
+        `fieldset.hand--${state.legalHand?.toLowerCase() ?? "s"}`,
+      );
+      expect(hand).not.toBeNull();
+      const buttons = within(hand as HTMLElement).getAllByRole("button");
+      const legalNames = new Set(state.legal.map(cardName));
+      const first =
+        buttons.find((button) =>
+          legalNames.has(button.getAttribute("aria-label") ?? ""),
+        ) ?? buttons[0];
+      expect(first).toBeDefined();
+      return first as HTMLElement;
+    });
+  }
+
+  it("focuses the leftmost legal card when the hand becomes yours", async () => {
+    render(<App />);
+    await bidToPlay();
+    expect(document.activeElement).toBe(await expectedLanding());
+  });
+
+  it("jumps to the dummy on the declarer's first turn from it", async () => {
+    // decl-2: with South's standard test bidding, South wins the
+    // auction — so the first human turn is from dummy (North), the
+    // two-hands-per-trick case the nitpick is about.
+    setSeedSource(() => "decl-2");
+    render(<App />);
+    await bidToPlay();
+    const state = useTable.getState();
+    expect(state.legalHand).not.toBe("S");
+    expect(document.activeElement).toBe(await expectedLanding());
+  });
+
+  it("does not steal focus while a dialog is open", async () => {
+    render(<App />);
+    await bidToPlay();
+    await waitFor(() => {
+      expect(useTable.getState().legal.length).toBeGreaterThan(0);
+    });
+    // Slow the pump, play South's card, and open the help before the
+    // AI answers — the next human turn must not pull focus out of it.
+    setPacing(50);
+    const card = useTable.getState().legal[0];
+    if (card !== undefined) {
+      useTable.getState().playCard(card);
+    }
+    fireEvent.keyDown(document.body, { key: "?" });
+    const dialog = await screen.findByRole("dialog", { name: "Keyboard help" });
+    await waitFor(
+      () => {
+        expect(useTable.getState().legal.length).toBeGreaterThan(0);
+      },
+      { timeout: 5000 },
+    );
+    expect(dialog.contains(document.activeElement)).toBe(true);
+  });
+});
+
+/**
+ * The stylesheet as text — jsdom does not apply it (and vitest stubs
+ * CSS imports, `?raw` included), so the focus-ring specificity lock
+ * reads the source from disk. Both invocation shapes are covered:
+ * from the workspace root (CI) and the repo root (local --root runs).
+ */
+function readStylesheet(): string {
+  for (const candidate of ["src/app.css", "packages/web/src/app.css"]) {
+    if (existsSync(candidate)) {
+      return readFileSync(candidate, "utf8");
+    }
+  }
+  throw new Error("app.css not found relative to the working directory");
+}
+
+describe("the focused legal card shows its focus ring (review nitpick 2)", () => {
+  it("the focus rule outweighs and follows the playable edge in app.css", () => {
+    // jsdom does not compute CSS specificity, so the stylesheet itself
+    // is the lock: `.hand .card.face:focus-visible` ties the playable
+    // rule's four class weights and sits later in the file, so the 3px
+    // ring wins over the 1px playable edge on legal cards.
+    const css = readStylesheet();
+    const focus = css.indexOf(".hand .card.face:focus-visible");
+    const playable = css.indexOf(".hand:not(.quiet) .card.playable");
+    expect(focus).toBeGreaterThan(-1);
+    expect(playable).toBeGreaterThan(-1);
+    expect(focus).toBeGreaterThan(playable);
   });
 });

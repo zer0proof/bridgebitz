@@ -39,6 +39,8 @@ export function Hand({ seat }: { seat: Seat }) {
   const [focusIndex, setFocusIndex] = useState(0);
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const lastFocused = useRef<string | null>(null);
+  const wasMine = useRef(false);
+  const fieldRef = useRef<HTMLFieldSetElement | null>(null);
   const sideways = seat === "E" || seat === "W";
 
   const faceUp = seat === "S" || dummySeat === seat;
@@ -104,8 +106,34 @@ export function Hand({ seat }: { seat: Seat }) {
     }
   }, [cards, roving]);
 
+  // When this hand becomes the one to play from, focus moves into it:
+  // the leftmost legal card, or the leftmost card when the whole hand
+  // is legal. The declarer's shuttle between own hand and dummy — two
+  // focus trips per trick — is the case that needs it (⑨ review
+  // nitpick 1). Focus is never stolen while a dialog holds it (the
+  // score sheet, the help popover, the deal-end interstitial) or when
+  // this hand already has it.
+  useEffect(() => {
+    if (mine && !wasMine.current) {
+      const { helpOpen, scoreOpen, dealEnd } = useTable.getState();
+      const root = fieldRef.current;
+      if (
+        !helpOpen &&
+        !scoreOpen &&
+        dealEnd === null &&
+        root !== null &&
+        !root.contains(document.activeElement)
+      ) {
+        const firstLegal = cards.findIndex((card) => isLegal(card));
+        focusCard(firstLegal === -1 ? 0 : firstLegal);
+      }
+    }
+    wasMine.current = mine;
+  }, [mine, cards]);
+
   return (
     <fieldset
+      ref={fieldRef}
       className={`hand hand--${seat.toLowerCase()}${quiet ? " quiet" : ""}`}
     >
       <legend className="sr-only">{label}</legend>
