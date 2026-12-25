@@ -112,7 +112,8 @@ export function Hand({ seat }: { seat: Seat }) {
   // focus trips per trick — is the case that needs it (⑨ review
   // nitpick 1). Focus is never stolen while a dialog holds it (the
   // score sheet, the help popover, the deal-end interstitial) or when
-  // this hand already has it.
+  // this hand already has it. The helpers are inlined so the effect
+  // depends only on state, not on per-render functions.
   useEffect(() => {
     if (mine && !wasMine.current) {
       const { helpOpen, scoreOpen, dealEnd } = useTable.getState();
@@ -124,12 +125,19 @@ export function Hand({ seat }: { seat: Seat }) {
         root !== null &&
         !root.contains(document.activeElement)
       ) {
-        const firstLegal = cards.findIndex((card) => isLegal(card));
-        focusCard(firstLegal === -1 ? 0 : firstLegal);
+        const firstLegal = cards.findIndex((card) =>
+          legal.some((held) => cardKey(held) === cardKey(card)),
+        );
+        const target = Math.max(
+          0,
+          Math.min(firstLegal === -1 ? 0 : firstLegal, cards.length - 1),
+        );
+        setFocusIndex(target);
+        buttonRefs.current[target]?.focus();
       }
     }
     wasMine.current = mine;
-  }, [mine, cards]);
+  }, [mine, cards, legal]);
 
   return (
     <fieldset
