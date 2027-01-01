@@ -65,6 +65,7 @@ function referenceAtFirstHumanTurn(seed: string) {
 describe("table store (v1 steps ⑥–⑦)", () => {
   beforeEach(() => {
     setPacing(0);
+    localStorage.clear(); // the autosave persists across tests (step ⑩)
   });
 
   it("hands the auction to South, then stops at the human's turn to play", async () => {

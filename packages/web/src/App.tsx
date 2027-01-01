@@ -10,17 +10,46 @@ import "./app.css";
  * The Bridge Bitz shell — v1 steps ⑥–⑧: the dark frame, the felt
  * table, the center auction record, the bottom two-step bidding box,
  * card play, and the score modal with its deal-end interstitial and
- * rubber flow. Step ⑨'s narration rides the status line; autosave and
- * undo (⑩) layer on after this.
+ * rubber flow. Step ⑨'s narration rides the status line. Step ⑩ boots
+ * through the autosave — the saved rubber replays, or a fresh one is
+ * dealt — and takes Ctrl+Z / Ctrl+Shift+Z for undo and redo.
  */
 function App() {
-  const init = useTable((s) => s.init);
+  const boot = useTable((s) => s.boot);
   const message = useTable((s) => s.message);
   const phase = useTable((s) => s.phase);
   const interstitial = useTable((s) => s.dealEnd !== null);
   useEffect(() => {
-    init();
-  }, [init]);
+    boot();
+  }, [boot]);
+
+  // Undo/redo from anywhere: the platform convention, guarded by the
+  // store (never past the current hand, never mid-pump). Listed in the
+  // keyboard-help popover.
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) {
+        return;
+      }
+      const key = event.key.toLowerCase();
+      if (key === "z") {
+        event.preventDefault();
+        if (event.shiftKey) {
+          useTable.getState().redo();
+        } else {
+          useTable.getState().undo();
+        }
+      } else if (key === "y") {
+        event.preventDefault();
+        useTable.getState().redo();
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
+
   return (
     <div className="app">
       <TopBar />

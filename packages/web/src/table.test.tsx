@@ -10,6 +10,7 @@ const CARD_NAME = /of (clubs|diamonds|hearts|spades)/;
 beforeEach(() => {
   setPacing(0);
   setSeedSource(() => "table-seed");
+  localStorage.clear(); // the autosave persists across mounts (step ⑩)
 });
 
 describe("the table (v1 step ⑥)", () => {

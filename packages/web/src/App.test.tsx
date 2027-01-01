@@ -7,6 +7,7 @@ import { bidToPlay } from "./test-helpers";
 beforeEach(() => {
   setPacing(0);
   setSeedSource(() => "app-seed");
+  localStorage.clear(); // the autosave persists across mounts (step ⑩)
 });
 
 describe("App", () => {
